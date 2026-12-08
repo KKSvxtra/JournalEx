@@ -1,0 +1,3184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#022c22" />
+  <title>JournalEx — Double-Entry Accounting & Ledger</title>
+  <!-- Local CSS first if present in workspace (e.g., ./css/tailwind.local-v2.css), with Tailwind CDN fallback -->
+  <link id="local-tailwind-css" rel="stylesheet" href="./css/tailwind.local-v2.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* =========================================================
+       LOCAL OFFLINE FONTS (NORMAL & ITALIC .TTF)
+       ========================================================= */
+    @font-face {
+      font-family: 'LocalInter';
+      src: url('./fonts/InterVariable.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'LocalInter';
+      src: url('./fonts/InterVariableItalic.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'LocalMono';
+      src: url('./fonts/JetBrainsMonoVariable.ttf') format('truetype');
+      font-weight: 100 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'LocalMono';
+      src: url('./fonts/JetBrainsMonoVariableItalic.ttf') format('truetype');
+      font-weight: 100 800;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    :root {
+      --primary-dark: #022c22;
+      --primary-main: #047857;
+      --primary-soft: #ecfdf5;
+      --primary-border: #a7f3d0;
+      --primary-text: #064e3b;
+      --banner-bg: linear-gradient(135deg, #011c15 0%, #065f46 52%, #10b981 100%);
+      --bg-base: #f3f4f6;
+      --surface-card: #ffffff;
+      --surface-muted: #f3f4f6;
+      --surface-subtle: #f9fafb;
+      --border-card: #e5e7eb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --bg-image: none;
+      --bg-img-opacity: 0.16;
+      --card-alpha: 0.92;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'LocalInter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0f17;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      overflow-x: hidden;
+    }
+
+    .bg-image-layer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      opacity: var(--bg-img-opacity);
+      pointer-events: none;
+      z-index: 0;
+      display: none;
+    }
+
+    .has-custom-bg .bg-image-layer {
+      display: block;
+    }
+
+    .content-layer {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 84px;
+    }
+
+    .surface-card {
+      background-color: var(--surface-card);
+      border-color: var(--border-card);
+      color: var(--text-main);
+    }
+
+    .surface-muted {
+      background-color: var(--surface-muted);
+      border-color: var(--border-card);
+    }
+
+    .surface-subtle {
+      background-color: var(--surface-subtle);
+      border-color: var(--border-card);
+    }
+
+    .text-primary-ink {
+      color: var(--text-main) !important;
+    }
+
+    .text-secondary-ink {
+      color: var(--text-muted) !important;
+    }
+
+    .has-custom-bg .surface-card {
+      opacity: var(--card-alpha);
+      backdrop-filter: blur(4px);
+    }
+
+    .has-custom-bg .surface-muted,
+    .has-custom-bg .surface-subtle {
+      opacity: calc(var(--card-alpha) * 0.96);
+    }
+
+    .mono {
+      font-family: 'LocalMono', monospace;
+    }
+
+    .bg-theme-banner { background: var(--banner-bg) !important; }
+    .bg-theme-dark { background-color: var(--primary-dark) !important; }
+    .bg-theme-main { background-color: var(--primary-main) !important; }
+    .bg-theme-soft { background-color: var(--primary-soft) !important; }
+    .text-theme-main { color: var(--primary-main) !important; }
+    .text-theme-dark { color: var(--primary-text) !important; }
+    .border-theme-main { border-color: var(--primary-main) !important; }
+    .border-theme-soft { border-color: var(--primary-border) !important; }
+
+    .nav-btn .nav-icon-box {
+      width: 34px;
+      height: 28px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    body:not(.dark-mode) .nav-btn.is-active {
+      color: var(--primary-main);
+      background-color: var(--primary-soft);
+    }
+
+    body:not(.dark-mode) .nav-btn.is-active .nav-icon-box {
+      color: var(--primary-main);
+      background-color: transparent;
+    }
+
+    body.dark-mode .nav-btn.is-active {
+      color: #f8fafc;
+      background-color: transparent;
+    }
+
+    body.dark-mode .nav-btn.is-active .nav-icon-box {
+      background-color: var(--primary-main);
+      color: #ffffff;
+    }
+
+    .double-underline {
+      border-top: 1px solid currentColor;
+      border-bottom: 3px double currentColor;
+      padding-top: 3px;
+      padding-bottom: 3px;
+      font-weight: 700;
+    }
+
+    .single-underline {
+      border-top: 1px solid currentColor;
+      padding-top: 2px;
+      font-weight: 600;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .journal-input {
+      background-color: var(--surface-muted);
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .journal-input:focus {
+      background-color: var(--surface-card);
+      border-color: var(--primary-main);
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary-soft);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      overscroll-behavior: contain;
+      touch-action: none;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-card);
+      color: var(--text-main);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.28);
+    }
+    @media (min-width: 640px) {
+      .modal-card { border-radius: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div class="bg-image-layer"></div>
+
+    <div class="content-layer">
+      <!-- Top App Bar -->
+      <header class="sticky top-0 z-30 surface-card border-b px-4 py-3 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-theme-main"></span>
+            <h1 class="text-lg font-extrabold tracking-tight text-primary-ink">JournalEx</h1>
+            <span id="header-profile-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full surface-muted text-primary-ink border"></span>
+            <span id="sync-status-badge" onclick="openSettingsSection('io')" title="Click to check JSON companion files & sync status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-soft text-theme-dark border border-theme-soft cursor-pointer"></span>
+          </div>
+          <p id="live-clock" class="text-[11px] text-secondary-ink font-medium mt-0.5"></p>
+        </div>
+        <button onclick="openSettingsModal()" aria-label="Settings" class="p-2.5 rounded-xl surface-muted hover:opacity-85 text-primary-ink transition border">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Main View Container -->
+      <main id="main-view" class="flex-1 p-4 space-y-4"></main>
+    </div>
+
+    <!-- Bottom 4-Tab Navigation -->
+    <nav class="fixed bottom-0 w-full max-w-[440px] z-30 surface-card border-t px-2 py-1.5 flex justify-around items-center shadow-lg">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-xs font-semibold transition">
+        <span class="nav-icon-box">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </span>
+        <span>Home</span>
+      </button>
+
+      <button onclick="switchTab('journalize')" id="nav-journalize" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-xs font-semibold transition">
+        <span class="nav-icon-box">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </span>
+        <span>Journalize</span>
+      </button>
+
+      <button onclick="switchTab('entries')" id="nav-entries" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-xs font-semibold transition">
+        <span class="nav-icon-box">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </span>
+        <span>Entries</span>
+      </button>
+
+      <button onclick="switchTab('balances')" id="nav-balances" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-xs font-semibold transition">
+        <span class="nav-icon-box">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </span>
+        <span>Balances</span>
+      </button>
+    </nav>
+
+    <div id="modal-root"></div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 0. OFFLINE SERVICE WORKER (./sw.js FIRST, BLOB FALLBACK)
+    // =========================================================
+    function registerOfflineWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (window.location.protocol === 'file:') return;
+
+      const swCode = `
+        const CACHE_NAME = 'journalex-offline-v4';
+        const CORE_ASSETS = [
+          './',
+          './index.html',
+          './journalex.html',
+          './journalex_2.html',
+          './manifest.json',
+          './css/tailwind.local-v2.css',
+          './fonts/InterVariable.ttf',
+          './fonts/InterVariableItalic.ttf',
+          './fonts/JetBrainsMonoVariable.ttf',
+          './fonts/JetBrainsMonoVariableItalic.ttf'
+        ];
+        self.addEventListener('install', (event) => {
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => {
+              const targets = Array.from(new Set([self.location.href, ...CORE_ASSETS]));
+              return Promise.allSettled(targets.map((url) => cache.add(url)));
+            })
+          );
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) => Promise.all(
+              keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+            ))
+          );
+          self.clients.claim();
+        });
+        self.addEventListener('fetch', (event) => {
+          if (event.request.method !== 'GET') return;
+          event.respondWith(
+            caches.match(event.request).then((cached) => {
+              const fetchPromise = fetch(event.request).then((networkRes) => {
+                if (networkRes && networkRes.status === 200) {
+                  const copy = networkRes.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                }
+                return networkRes;
+              }).catch(() => cached);
+              return cached || fetchPromise;
+            })
+          );
+        });
+      `;
+
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+        try {
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      });
+    }
+    registerOfflineWorker();
+
+    // =========================================================
+    // 1. ENHANCED COLOR PALETTES & GRADIENTS
+    // =========================================================
+    const PALETTES = {
+      canopy: {
+        name: 'Aurora Canopy',
+        dark: '#011c15',
+        main: '#059669',
+        soft: '#ecfdf5',
+        border: '#6ee7b7',
+        text: '#064e3b',
+        banner: 'linear-gradient(135deg, #011c15 0%, #047857 48%, #10b981 82%, #6ee7b7 100%)'
+      },
+      prism: {
+        name: 'Velvet Prism',
+        dark: '#1e0b4b',
+        main: '#7c3aed',
+        soft: '#f5f3ff',
+        border: '#c4b5fd',
+        text: '#4c1d95',
+        banner: 'linear-gradient(135deg, #06b6d4 0%, #4f46e5 45%, #9333ea 78%, #ec4899 100%)'
+      },
+      solaris: {
+        name: 'Solaris Dusk',
+        dark: '#430c24',
+        main: '#db2777',
+        soft: '#fdf2f8',
+        border: '#f9a8d4',
+        text: '#9d174d',
+        banner: 'linear-gradient(135deg, #312e81 0%, #9d174d 38%, #e11d48 70%, #fb923c 100%)'
+      },
+      obsidian: {
+        name: 'Obsidian Tide',
+        dark: '#090d16',
+        main: '#2563eb',
+        soft: '#eff6ff',
+        border: '#93c5fd',
+        text: '#1e3a8a',
+        banner: 'linear-gradient(135deg, #090d16 0%, #1d4ed8 55%, #38bdf8 100%)'
+      },
+      crimson: {
+        name: 'Crimson Velvet',
+        dark: '#2b040c',
+        main: '#be123c',
+        soft: '#fff1f2',
+        border: '#fda4af',
+        text: '#881337',
+        banner: 'linear-gradient(135deg, #2b040c 0%, #9f1239 55%, #f43f5e 100%)'
+      },
+      abyssal: {
+        name: 'Abyssal Reef',
+        dark: '#022322',
+        main: '#0d9488',
+        soft: '#f0fdfa',
+        border: '#5eead4',
+        text: '#115e59',
+        banner: 'linear-gradient(135deg, #022322 0%, #0f766e 52%, #2dd4bf 100%)'
+      },
+      amberforge: {
+        name: 'Amber Forge',
+        dark: '#2c1203',
+        main: '#d97706',
+        soft: '#fffbeb',
+        border: '#fcd34d',
+        text: '#92400e',
+        banner: 'linear-gradient(135deg, #2c1203 0%, #b45309 52%, #f59e0b 100%)'
+      },
+      indigoflare: {
+        name: 'Indigo Flare',
+        dark: '#140c36',
+        main: '#4f46e5',
+        soft: '#eef2ff',
+        border: '#a5b4fc',
+        text: '#3730a3',
+        banner: 'linear-gradient(135deg, #140c36 0%, #4338ca 52%, #818cf8 100%)'
+      },
+      citrusgrove: {
+        name: 'Citrus Grove',
+        dark: '#172604',
+        main: '#65a30d',
+        soft: '#f7fee7',
+        border: '#bef264',
+        text: '#3f6212',
+        banner: 'linear-gradient(135deg, #172604 0%, #4d7c0f 52%, #84cc16 100%)'
+      }
+    };
+
+    // =========================================================
+    // 2. CHART OF ACCOUNTS (nxyz FORMAT: n=type, x=period, y=01-99)
+    // =========================================================
+    function createDefaultCOA(entityName) {
+      return [
+        { code: '1001', name: 'Cash', type: 'Asset', classification: 'Current Asset', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '1002', name: 'Accounts Receivable', type: 'Asset', classification: 'Current Asset', hasSub: true, mandatorySub: true, subs: [] },
+        { code: '1003', name: 'Savings', type: 'Asset', classification: 'Current Asset', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '1101', name: 'Equipment & Devices', type: 'Asset', classification: 'Non-Current Asset', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '2001', name: 'Accounts Payable', type: 'Liability', classification: 'Current Liability', hasSub: true, mandatorySub: true, subs: [] },
+        { code: '2101', name: 'Long-Term Payable', type: 'Liability', classification: 'Non-Current Liability', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '3001', name: `${entityName}, Capital`, type: 'Equity', classification: 'Equity', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '4001', name: 'Allowance Income', type: 'Income', classification: 'Operating Income', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '4002', name: 'Various Income', type: 'Income', classification: 'Other Income', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '5001', name: 'Transportation Expense', type: 'Expense', classification: 'Operating Expense', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '5002', name: 'Food Expense', type: 'Expense', classification: 'Operating Expense', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '5003', name: 'Donation Expense', type: 'Expense', classification: 'Operating Expense', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '5004', name: 'Supplies Expense', type: 'Expense', classification: 'Operating Expense', hasSub: false, mandatorySub: false, subs: [] },
+        { code: '5005', name: 'Academic Fees', type: 'Expense', classification: 'Operating Expense', hasSub: false, mandatorySub: false, subs: [] }
+      ];
+    }
+
+    function createDefaultPresets() {
+      return [
+        {
+          id: 'p1',
+          name: 'Transportation',
+          desc: 'Paid daily commute / tricycle fare',
+          lines: [
+            { account: 'Transportation Expense', sub: '', debit: '', credit: '' },
+            { account: 'Cash', sub: '', debit: '', credit: '' }
+          ]
+        },
+        {
+          id: 'p2',
+          name: 'Allowance',
+          desc: 'Received allowance',
+          lines: [
+            { account: 'Cash', sub: '', debit: '', credit: '' },
+            { account: 'Allowance Income', sub: '', debit: '', credit: '' }
+          ]
+        },
+        {
+          id: 'p3',
+          name: 'Food / Meal',
+          desc: 'Purchased lunch / snacks',
+          lines: [
+            { account: 'Food Expense', sub: '', debit: '', credit: '' },
+            { account: 'Cash', sub: '', debit: '', credit: '' }
+          ]
+        },
+        {
+          id: 'p4',
+          name: 'Academic Fee',
+          desc: 'Paid school / subject requirement fee',
+          lines: [
+            { account: 'Academic Fees', sub: '', debit: '', credit: '' },
+            { account: 'Cash', sub: '', debit: '', credit: '' }
+          ]
+        }
+      ];
+    }
+
+    function createProfileData(id, characterName) {
+      return {
+        id,
+        characterName,
+        palette: 'canopy',
+        themeMode: 'light',
+        customBg: '',
+        bgOpacity: 0.16,
+        cardOpacity: 0.92,
+        periodType: 'calendar',
+        fiscalStartMonth: 7,
+        homeAccounts: ['Cash', 'Accounts Payable', ''],
+        coa: createDefaultCOA(characterName),
+        presets: createDefaultPresets(),
+        entries: []
+      };
+    }
+
+    // =========================================================
+    // 3. MULTI-PROFILE JSON STORE + INDEXEDDB + FILE SYSTEM SYNC
+    // =========================================================
+    const STORAGE_KEY = 'journalex_multi_json_v5';
+    const LEGACY_KEYS = ['journalex_multi_json_v4', 'journalex_multi_json_v3', 'journalex_multi_json_v2', 'journalex_multi_json_v1'];
+    const IDB_NAME = 'JournalExStorageDB';
+    const IDB_STORE = 'json_snapshots';
+
+    let directoryHandle = null;
+    let companionFileStatuses = {};
+
+    function normalizeProfileSchema(rawProf, fallbackId, fallbackName) {
+      const base = createProfileData(rawProf?.id || fallbackId, rawProf?.characterName || rawProf?.entityName || fallbackName);
+      return {
+        ...base,
+        ...(rawProf || {}),
+        characterName: rawProf?.characterName || rawProf?.entityName || base.characterName,
+        homeAccounts: Array.isArray(rawProf?.homeAccounts)
+          ? [...rawProf.homeAccounts.slice(0, 3), '', '', ''].slice(0, 3)
+          : base.homeAccounts,
+        coa: Array.isArray(rawProf?.coa) && rawProf.coa.length > 0
+          ? rawProf.coa.map((acc, idx) => ({
+              code: String(acc.code || (1000 + idx + 1)),
+              name: String(acc.name || `Account ${idx + 1}`),
+              type: acc.type || 'Asset',
+              classification: acc.classification || acc.type || 'Current Asset',
+              hasSub: Boolean(acc.hasSub),
+              mandatorySub: Boolean(acc.mandatorySub),
+              subs: Array.isArray(acc.subs) ? Array.from(new Set(acc.subs.map(s => String(s).trim()).filter(Boolean))) : []
+            }))
+          : base.coa,
+        presets: Array.isArray(rawProf?.presets) && rawProf.presets.length > 0
+          ? rawProf.presets.map((p, idx) => ({
+              id: p.id || `p_${idx + 1}`,
+              name: String(p.name || `Preset ${idx + 1}`),
+              desc: String(p.desc || ''),
+              lines: Array.isArray(p.lines) && p.lines.length >= 2
+                ? p.lines.map(l => ({
+                    account: String(l.account || ''),
+                    sub: String(l.sub || ''),
+                    debit: l.debit !== undefined && l.debit !== null ? String(l.debit) : '',
+                    credit: l.credit !== undefined && l.credit !== null ? String(l.credit) : ''
+                  }))
+                : [
+                    { account: '', sub: '', debit: '', credit: '' },
+                    { account: '', sub: '', debit: '', credit: '' }
+                  ]
+            }))
+          : base.presets,
+        entries: Array.isArray(rawProf?.entries)
+          ? rawProf.entries.map((e, idx) => ({
+              id: e.id || `e_${Date.now()}_${idx}`,
+              date: e.date || toLocalISOString(new Date()),
+              deferred: Boolean(e.deferred),
+              description: String(e.description || 'Journal Entry'),
+              lines: Array.isArray(e.lines)
+                ? e.lines.map(l => ({
+                    account: String(l.account || ''),
+                    sub: String(l.sub || ''),
+                    debit: parseFloat(l.debit) || 0,
+                    credit: parseFloat(l.credit) || 0
+                  }))
+                : []
+            }))
+          : []
+      };
+    }
+
+    function normalizeRootData(rawObj) {
+      if (!rawObj) return null;
+      if (Array.isArray(rawObj.profiles) && rawObj.profiles.length > 0) {
+        const profiles = rawObj.profiles.slice(0, 5).map((p, idx) =>
+          normalizeProfileSchema(p, `prof_${idx + 1}`, idx === 0 ? 'User Profile' : `Profile ${idx + 1}`)
+        );
+        const activeId = profiles.some(p => p.id === rawObj.activeProfileId)
+          ? rawObj.activeProfileId
+          : profiles[0].id;
+        return { activeProfileId: activeId, profiles };
+      }
+      if (rawObj.characterName || rawObj.entityName || Array.isArray(rawObj.entries) || Array.isArray(rawObj.coa)) {
+        const single = normalizeProfileSchema(rawObj, 'prof_1', 'User Profile');
+        const p2 = createProfileData('prof_2', 'Business Venture');
+        return { activeProfileId: single.id, profiles: [single, p2] };
+      }
+      return null;
+    }
+
+    function mirrorToIndexedDB(jsonString) {
+      if (!('indexedDB' in window)) return;
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(jsonString, STORAGE_KEY);
+        };
+      } catch (_) {}
+    }
+
+    function loadRootStore() {
+      const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
+      for (const key of candidateKeys) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          const normalized = normalizeRootData(parsed);
+          if (normalized) {
+            if (key !== STORAGE_KEY) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            }
+            return normalized;
+          }
+        } catch (e) {
+          console.error(`JSON parse error on ${key}:`, e);
+        }
+      }
+      const p1 = createProfileData('prof_1', 'User Profile');
+      const p2 = createProfileData('prof_2', 'Business Venture');
+      return {
+        activeProfileId: 'prof_1',
+        profiles: [p1, p2]
+      };
+    }
+
+    let rootStore = loadRootStore();
+
+    function getActiveProfile() {
+      return rootStore.profiles.find(p => p.id === rootStore.activeProfileId) || rootStore.profiles[0];
+    }
+
+    function getProfileJsonFilename(profile) {
+      const slug = (profile.characterName || 'entity')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+      return `entries_${slug || 'entity'}.json`;
+    }
+
+    function getCompanionFilenames() {
+      const set = new Set(['journalex_store.json']);
+      (rootStore.profiles || []).forEach(p => {
+        set.add(getProfileJsonFilename(p));
+      });
+      return Array.from(set);
+    }
+
+    function updateSyncStatusBadge() {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      if (directoryHandle) {
+        badge.textContent = 'Folder Linked';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-pointer';
+      } else if (window.location.protocol === 'file:') {
+        badge.textContent = 'Local File';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full surface-muted text-secondary-ink border cursor-pointer';
+      } else {
+        badge.textContent = 'Browser + JSON';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-soft text-theme-dark border border-theme-soft cursor-pointer';
+      }
+    }
+
+    async function writeCompanionFile(filename, jsonString) {
+      if (!directoryHandle) return false;
+      try {
+        const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(jsonString);
+        await writable.close();
+        companionFileStatuses[filename] = 'saved';
+        return true;
+      } catch (err) {
+        console.warn(`Could not write companion file ${filename}:`, err);
+        return false;
+      }
+    }
+
+    async function syncAllCompanionFilesToFolder() {
+      if (!directoryHandle) return;
+      const storeJson = JSON.stringify(rootStore, null, 2);
+      await writeCompanionFile('journalex_store.json', storeJson);
+      for (const prof of rootStore.profiles) {
+        const fname = getProfileJsonFilename(prof);
+        await writeCompanionFile(fname, JSON.stringify(prof, null, 2));
+      }
+    }
+
+    async function linkProjectFolderAndSync() {
+      if (!('showDirectoryPicker' in window)) {
+        alert('Your browser does not support direct folder linking (File System Access API). Use Export/Import JSON buttons in Settings instead.');
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        directoryHandle = handle;
+
+        let importedAny = false;
+        try {
+          const storeHandle = await directoryHandle.getFileHandle('journalex_store.json', { create: false });
+          const file = await storeHandle.getFile();
+          const text = await file.text();
+          const normalized = normalizeRootData(JSON.parse(text));
+          if (normalized && normalized.profiles.some(p => p.entries.length > 0)) {
+            rootStore = normalized;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(rootStore));
+            mirrorToIndexedDB(JSON.stringify(rootStore));
+            importedAny = true;
+          }
+          companionFileStatuses['journalex_store.json'] = 'loaded';
+        } catch (_) {
+          companionFileStatuses['journalex_store.json'] = 'missing';
+        }
+
+        for (const prof of rootStore.profiles) {
+          const fname = getProfileJsonFilename(prof);
+          try {
+            const pHandle = await directoryHandle.getFileHandle(fname, { create: false });
+            const file = await pHandle.getFile();
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed.entries) && parsed.entries.length > 0 && prof.entries.length === 0) {
+              const normProf = normalizeProfileSchema(parsed, prof.id, prof.characterName);
+              const idx = rootStore.profiles.findIndex(x => x.id === prof.id);
+              if (idx !== -1) rootStore.profiles[idx] = normProf;
+              importedAny = true;
+            }
+            companionFileStatuses[fname] = 'loaded';
+          } catch (_) {
+            companionFileStatuses[fname] = 'missing';
+          }
+        }
+
+        saveRootStore();
+        await syncAllCompanionFilesToFolder();
+        applyTheme();
+        render();
+        openSettingsSection('io');
+        if (importedAny) {
+          alert('Linked folder and loaded existing JSON data!');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          console.error('Folder link failed:', err);
+        }
+      }
+    }
+
+    function saveRootStore() {
+      const jsonPayload = JSON.stringify(rootStore);
+      localStorage.setItem(STORAGE_KEY, jsonPayload);
+      mirrorToIndexedDB(jsonPayload);
+      if (directoryHandle) {
+        syncAllCompanionFilesToFolder().catch(() => {});
+      }
+    }
+
+    if ('indexedDB' in window && !localStorage.getItem(STORAGE_KEY)) {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) return;
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const getReq = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+          getReq.onsuccess = () => {
+            if (getReq.result) {
+              const normalized = normalizeRootData(JSON.parse(getReq.result));
+              if (normalized) {
+                rootStore = normalized;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rootStore));
+                applyTheme();
+                render();
+              }
+            }
+          };
+        };
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // 4. UI & VOUCHER STATE
+    // =========================================================
+    let currentTab = 'home';
+    let voucherOpen = false;
+    let editingEntryId = null;
+
+    let draftLines = [
+      { account: '', sub: '', debit: '', credit: '' },
+      { account: '', sub: '', debit: '', credit: '' }
+    ];
+    let draftDesc = '';
+    let draftDeferred = false;
+    let draftDate = toLocalISOString(new Date());
+
+    let entrySearch = '';
+    let entryDateFilter = '';
+
+    let fsMode = 'monthly';
+    let fsPeriodType = getActiveProfile().periodType || 'calendar';
+    let fsSelectedMonth = toYearMonthString(new Date());
+    let fsSelectedYear = new Date().getFullYear();
+
+    // =========================================================
+    // 5. HELPERS & FORMATTING
+    // =========================================================
+    function toYearMonthString(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+    }
+
+    function toLocalISOString(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatLongDate(dateObj) {
+      return dateObj.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function formatMoney(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function applyTheme() {
+      const prof = getActiveProfile();
+      const pal = PALETTES[prof.palette] || PALETTES.canopy;
+      const isDark = prof.themeMode === 'dark';
+      const root = document.documentElement;
+
+      document.body.classList.toggle('dark-mode', isDark);
+
+      root.style.setProperty('--primary-dark', pal.dark);
+      root.style.setProperty('--primary-main', pal.main);
+      root.style.setProperty('--primary-soft', isDark ? 'rgba(255,255,255,0.10)' : pal.soft);
+      root.style.setProperty('--primary-border', pal.border);
+      root.style.setProperty('--primary-text', isDark ? '#f3f4f6' : pal.text);
+      root.style.setProperty('--banner-bg', pal.banner);
+
+      root.style.setProperty('--bg-base', isDark ? '#0f172a' : '#f3f4f6');
+      root.style.setProperty('--surface-card', isDark ? '#1e293b' : '#ffffff');
+      root.style.setProperty('--surface-muted', isDark ? '#334155' : '#f3f4f6');
+      root.style.setProperty('--surface-subtle', isDark ? '#172033' : '#f9fafb');
+      root.style.setProperty('--border-card', isDark ? '#334155' : '#e5e7eb');
+      root.style.setProperty('--text-main', isDark ? '#f8fafc' : '#111827');
+      root.style.setProperty('--text-muted', isDark ? '#94a3b8' : '#6b7280');
+
+      const appShell = document.getElementById('app');
+      if (prof.customBg) {
+        root.style.setProperty('--bg-image', `url("${prof.customBg}")`);
+        root.style.setProperty('--bg-img-opacity', String(prof.bgOpacity ?? 0.16));
+        root.style.setProperty('--card-alpha', String(prof.cardOpacity ?? 0.92));
+        appShell.classList.add('has-custom-bg');
+      } else {
+        root.style.setProperty('--bg-image', 'none');
+        root.style.setProperty('--card-alpha', '1');
+        appShell.classList.remove('has-custom-bg');
+      }
+
+      const badge = document.getElementById('header-profile-badge');
+      if (badge) {
+        badge.textContent = prof.characterName;
+      }
+      updateSyncStatusBadge();
+    }
+
+    function updateClock() {
+      const el = document.getElementById('live-clock');
+      if (el) {
+        const now = new Date();
+        el.textContent = now.toLocaleString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+      const autoClock = document.getElementById('voucher-live-time');
+      if (autoClock && !draftDeferred) {
+        autoClock.textContent = new Date().toLocaleString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+    }
+    setInterval(updateClock, 1000);
+
+    function getAccountMeta(accName) {
+      const prof = getActiveProfile();
+      return prof.coa.find(c => c.name.toLowerCase() === (accName || '').toLowerCase()) || null;
+    }
+
+    function sortLinesDebitsFirstByCode(lines) {
+      const getCodeNum = (line) => {
+        const meta = getAccountMeta(line.account);
+        const raw = meta ? meta.code : '9999';
+        const parsed = parseInt(String(raw).replace(/\D/g, ''), 10);
+        return isNaN(parsed) ? 9999 : parsed;
+      };
+
+      const debits = lines
+        .filter(l => (parseFloat(l.debit) || 0) > 0)
+        .sort((a, b) => getCodeNum(a) - getCodeNum(b));
+
+      const credits = lines
+        .filter(l => (parseFloat(l.credit) || 0) > 0 && !((parseFloat(l.debit) || 0) > 0))
+        .sort((a, b) => getCodeNum(a) - getCodeNum(b));
+
+      return [...debits, ...credits];
+    }
+
+    // =========================================================
+    // 6. ACCOUNTING LEDGER & BALANCE ENGINE
+    // =========================================================
+    function computeLedger(filterFn = null) {
+      const prof = getActiveProfile();
+      const map = {};
+
+      prof.coa.forEach(acc => {
+        map[acc.name] = {
+          code: acc.code || '9999',
+          name: acc.name,
+          type: acc.type,
+          classification: acc.classification || acc.type,
+          hasSub: acc.hasSub,
+          mandatorySub: acc.mandatorySub,
+          debit: 0,
+          credit: 0,
+          postings: 0,
+          subs: {},
+          history: []
+        };
+        (acc.subs || []).forEach(s => {
+          map[acc.name].subs[s] = { name: s, debit: 0, credit: 0, postings: 0 };
+        });
+      });
+
+      const sortedEntries = [...prof.entries].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      sortedEntries.forEach(entry => {
+        if (filterFn && !filterFn(entry)) return;
+        entry.lines.forEach(line => {
+          const accName = line.account;
+          if (!accName) return;
+          if (!map[accName]) {
+            map[accName] = {
+              code: '9999',
+              name: accName,
+              type: 'Asset',
+              classification: 'Current Asset',
+              hasSub: Boolean(line.sub),
+              mandatorySub: false,
+              debit: 0,
+              credit: 0,
+              postings: 0,
+              subs: {},
+              history: []
+            };
+          }
+          const dr = parseFloat(line.debit) || 0;
+          const cr = parseFloat(line.credit) || 0;
+          const effectiveSub = (line.sub || '').trim() || (map[accName].hasSub ? 'General' : '');
+
+          map[accName].debit += dr;
+          map[accName].credit += cr;
+          map[accName].postings += 1;
+          map[accName].history.push({
+            date: entry.date,
+            desc: entry.description,
+            sub: effectiveSub,
+            debit: dr,
+            credit: cr
+          });
+
+          if (effectiveSub) {
+            if (!map[accName].subs[effectiveSub]) {
+              map[accName].subs[effectiveSub] = { name: effectiveSub, debit: 0, credit: 0, postings: 0 };
+            }
+            map[accName].subs[effectiveSub].debit += dr;
+            map[accName].subs[effectiveSub].credit += cr;
+            map[accName].subs[effectiveSub].postings += 1;
+          }
+        });
+      });
+
+      Object.values(map).forEach(acc => {
+        const isNormalDebit = (acc.type === 'Asset' || acc.type === 'Expense');
+        acc.normalSide = isNormalDebit ? 'Dr' : 'Cr';
+        acc.balance = isNormalDebit ? (acc.debit - acc.credit) : (acc.credit - acc.debit);
+
+        Object.values(acc.subs).forEach(sub => {
+          sub.balance = isNormalDebit ? (sub.debit - sub.credit) : (sub.credit - sub.debit);
+        });
+      });
+
+      return map;
+    }
+
+    // =========================================================
+    // 7. NAVIGATION & RENDER ROUTER
+    // =========================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('is-active');
+      });
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.add('is-active');
+      }
+      render();
+    }
+
+    function render() {
+      const main = document.getElementById('main-view');
+      if (currentTab === 'home') renderHome(main);
+      else if (currentTab === 'journalize') renderJournalize(main);
+      else if (currentTab === 'entries') renderEntries(main);
+      else if (currentTab === 'balances') renderBalances(main);
+    }
+
+    // =========================================================
+    // 8. HOME SCREEN
+    // =========================================================
+    function renderHome(container) {
+      const prof = getActiveProfile();
+      const ledger = computeLedger();
+      const slots = (prof.homeAccounts || []).filter(a => a && a.trim() !== '').slice(0, 3);
+
+      let slotsHtml = '';
+      if (slots.length === 0) {
+        slotsHtml = `
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-3 text-center text-white text-xs font-bold">+ Account</button>
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-3 text-center text-white text-xs font-bold">+</button>
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-3 text-center text-white text-xs font-bold">+</button>
+          </div>
+        `;
+      } else if (slots.length === 1) {
+        const accName = slots[0];
+        const bal = ledger[accName] ? ledger[accName].balance : 0;
+        slotsHtml = `
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white/15 border border-white/15 rounded-xl p-3">
+              <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold truncate">${escapeHtml(accName)}</div>
+              <div class="text-base font-extrabold mono text-white mt-0.5">₱${formatMoney(bal)}</div>
+            </div>
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-3 flex items-center justify-center text-white text-lg font-bold">+</button>
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-3 flex items-center justify-center text-white text-lg font-bold">+</button>
+          </div>
+        `;
+      } else if (slots.length === 2) {
+        slotsHtml = `
+          <div class="grid grid-cols-3 gap-2">
+            ${slots.map(accName => {
+              const bal = ledger[accName] ? ledger[accName].balance : 0;
+              return `
+                <div class="bg-white/15 border border-white/15 rounded-xl p-2.5">
+                  <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold truncate">${escapeHtml(accName)}</div>
+                  <div class="text-sm font-extrabold mono text-white mt-0.5">₱${formatMoney(bal)}</div>
+                </div>
+              `;
+            }).join('')}
+            <button onclick="openHomeSlotsModal()" class="bg-white/10 hover:bg-white/15 border border-dashed border-white/30 rounded-xl p-2.5 flex items-center justify-center text-white text-lg font-bold">+</button>
+          </div>
+        `;
+      } else {
+        slotsHtml = `
+          <div class="grid grid-cols-3 gap-2">
+            ${slots.map(accName => {
+              const bal = ledger[accName] ? ledger[accName].balance : 0;
+              return `
+                <div class="bg-white/15 border border-white/15 rounded-xl p-2.5">
+                  <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold truncate">${escapeHtml(accName)}</div>
+                  <div class="text-sm font-extrabold mono text-white mt-0.5">₱${formatMoney(bal)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <section class="bg-theme-banner text-white rounded-2xl p-4 shadow-md">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <span class="text-[10px] uppercase tracking-widest text-white/75 font-semibold">Character Profile</span>
+              <h2 class="text-xl font-extrabold tracking-tight text-white">${escapeHtml(prof.characterName)}</h2>
+            </div>
+            <button onclick="openHomeSlotsModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold transition">
+              Cards (${slots.length}/3)
+            </button>
+          </div>
+          ${slotsHtml}
+        </section>
+
+        <section class="surface-card rounded-2xl p-3.5 border shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-secondary-ink">Quick Layouts</span>
+            <button onclick="openPresetsModal()" class="text-xs font-semibold text-theme-main hover:underline">Manage</button>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${prof.presets.map(p => `
+              <button onclick="applyPreset('${p.id}', true)" class="shrink-0 px-3 py-2 rounded-xl surface-muted hover:bg-theme-soft border text-xs font-semibold text-primary-ink transition flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-theme-main"></span>
+                ${escapeHtml(p.name)}
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 gap-2.5">
+          <button onclick="openJournalVoucherFromHome()" class="w-full surface-card hover:opacity-95 border rounded-2xl p-4 shadow-sm flex items-center justify-between text-left transition">
+            <div>
+              <div class="text-sm font-extrabold text-primary-ink">Record New Transactions</div>
+              <div class="text-xs text-secondary-ink mt-0.5">Open double-entry journal voucher</div>
+            </div>
+            <span class="px-3.5 py-2 rounded-xl bg-theme-main text-white text-xs font-bold">Journalize</span>
+          </button>
+
+          <button onclick="switchTab('entries')" class="w-full surface-card hover:opacity-95 border rounded-2xl p-4 shadow-sm flex items-center justify-between text-left transition">
+            <div>
+              <div class="text-sm font-extrabold text-primary-ink">View Entries</div>
+              <div class="text-xs text-secondary-ink mt-0.5">Browse, edit, or filter ${prof.entries.length} saved journal entries</div>
+            </div>
+            <span class="px-3.5 py-2 rounded-xl bg-theme-main text-white text-xs font-bold">Entries</span>
+          </button>
+
+          <button onclick="switchTab('balances')" class="w-full surface-card hover:opacity-95 border rounded-2xl p-4 shadow-sm flex items-center justify-between text-left transition">
+            <div>
+              <div class="text-sm font-extrabold text-primary-ink">Check Balances</div>
+              <div class="text-xs text-secondary-ink mt-0.5">Running balances, subsidiary ledgers & financial statements</div>
+            </div>
+            <span class="px-3.5 py-2 rounded-xl bg-theme-main text-white text-xs font-bold">Balances</span>
+          </button>
+        </section>
+      `;
+    }
+
+    function openHomeSlotsModal() {
+      const prof = getActiveProfile();
+      const currentSlots = prof.homeAccounts || ['', '', ''];
+
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold">Profile Balance Slots (Up to 3)</h3>
+              <p class="text-[11px] text-secondary-ink">Choose which accounts appear on Character Profile</p>
+            </div>
+            <button onclick="closeModal()" class="text-secondary-ink text-xl font-bold px-2">&times;</button>
+          </div>
+
+          <datalist id="home-coa-list">
+            ${prof.coa.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}
+          </datalist>
+
+          <div class="space-y-2.5 text-xs">
+            ${[0, 1, 2].map(i => `
+              <div>
+                <label class="block font-bold mb-1">Slot ${i + 1} ${i === 0 ? '(Optional)' : '(Leave blank for +)'}</label>
+                <input id="home-slot-${i}" list="home-coa-list" type="text" value="${escapeHtml(currentSlots[i] || '')}" placeholder="Type or select account..." class="w-full journal-input rounded-xl px-3 py-2 font-semibold" />
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="saveHomeSlots()" class="w-full py-2.5 rounded-xl bg-theme-main text-white text-xs font-bold">
+            Save Profile Cards
+          </button>
+        </div>
+      `);
+    }
+
+    function saveHomeSlots() {
+      const prof = getActiveProfile();
+      prof.homeAccounts = [0, 1, 2].map(i => (document.getElementById(`home-slot-${i}`).value || '').trim());
+      saveRootStore();
+      closeModal();
+      render();
+    }
+
+    function openJournalVoucherFromHome() {
+      editingEntryId = null;
+      voucherOpen = true;
+      switchTab('journalize');
+    }
+
+    // =========================================================
+    // 9. JOURNALIZE SCREEN
+    // =========================================================
+    function renderJournalize(container) {
+      const prof = getActiveProfile();
+      const recentEntries = [...prof.entries]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 3);
+
+      container.innerHTML = `
+        <section class="surface-card rounded-2xl p-3.5 border shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-secondary-ink">Quick Layouts</span>
+            <button onclick="openPresetsModal()" class="text-xs font-semibold text-theme-main hover:underline">Manage</button>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${prof.presets.map(p => `
+              <button onclick="applyPreset('${p.id}', false)" class="shrink-0 px-3 py-1.5 rounded-xl surface-muted hover:bg-theme-soft border text-xs font-semibold text-primary-ink transition">
+                ${escapeHtml(p.name)}
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        ${!voucherOpen ? `
+          <section class="surface-card rounded-2xl p-5 border shadow-sm text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-theme-soft text-theme-main mx-auto flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-primary-ink">Record New Transaction</h2>
+              <p class="text-xs text-secondary-ink mt-0.5">Open journal voucher to enter debit and credit items</p>
+            </div>
+            <button onclick="startNewVoucher()" class="w-full py-3 rounded-xl bg-theme-main text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+              Journalize
+            </button>
+          </section>
+        ` : `
+          <section id="voucher-card" class="surface-card rounded-2xl border shadow-md overflow-hidden">
+            <div class="bg-theme-banner text-white px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-white"></span>
+                <h2 class="text-sm font-bold tracking-wide">
+                  ${editingEntryId ? 'Edit Journal Entry Voucher' : 'Journal Entry Voucher'}
+                </h2>
+              </div>
+              <button onclick="cancelVoucher()" class="text-xs text-white/90 hover:text-white font-semibold px-2.5 py-1 rounded-lg bg-white/15">
+                Cancel
+              </button>
+            </div>
+
+            <div class="px-4 py-2.5 surface-subtle border-b flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs">
+                <span class="font-semibold text-primary-ink block">
+                  ${draftDeferred ? 'Deferred Entry Date & Time' : 'Auto Timestamp at Save'}
+                </span>
+                ${!draftDeferred ? `
+                  <span id="voucher-live-time" class="text-[11px] text-secondary-ink mono">
+                    ${new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                ` : `
+                  <input type="datetime-local" value="${draftDate}" onchange="draftDate = this.value" class="mt-1 text-xs journal-input rounded-lg px-2 py-1 font-medium" />
+                `}
+              </div>
+
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-ink cursor-pointer select-none surface-card px-2.5 py-1.5 rounded-lg border">
+                <input type="checkbox" ${draftDeferred ? 'checked' : ''} onchange="toggleDeferred(this.checked)" class="rounded" />
+                <span>Deferred Date</span>
+              </label>
+            </div>
+
+            <div class="p-3 space-y-2.5">
+              <div class="grid grid-cols-12 gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-secondary-ink">
+                <div class="col-span-6">Account Title</div>
+                <div class="col-span-3 text-right">Debit Amt</div>
+                <div class="col-span-3 text-right">Credit Amt</div>
+              </div>
+
+              <datalist id="coa-datalist">
+                ${prof.coa.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}
+              </datalist>
+
+              <div id="voucher-lines-container" class="space-y-2">
+                ${renderVoucherLinesHtml()}
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button onclick="addDraftLine()" class="text-xs font-bold text-theme-main hover:underline">
+                  + Add Line
+                </button>
+                <span class="text-[10px] text-secondary-ink">Debits ordered first, then credits by code</span>
+              </div>
+
+              <div class="pt-1">
+                <label class="block text-[11px] font-bold text-secondary-ink mb-1">Transaction Description / Narration</label>
+                <textarea
+                  id="draft-desc-input"
+                  rows="2"
+                  placeholder="e.g., Paid tricycle fare to campus, or Received weekly allowance..."
+                  oninput="draftDesc = this.value"
+                  class="w-full journal-input rounded-xl px-3 py-2 text-xs"
+                >${escapeHtml(draftDesc)}</textarea>
+              </div>
+
+              <div id="voucher-totals-box" class="rounded-xl surface-muted p-3 border">
+                ${renderVoucherTotalsHtml()}
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 pt-1">
+                <button onclick="cancelVoucher()" class="col-span-1 py-2.5 rounded-xl surface-muted hover:opacity-85 text-primary-ink border text-xs font-bold transition">
+                  Cancel Entry
+                </button>
+                <button onclick="clearDraft()" class="col-span-1 py-2.5 rounded-xl surface-muted hover:opacity-85 text-primary-ink border text-xs font-bold transition">
+                  Clear
+                </button>
+                <button
+                  id="save-entry-btn"
+                  onclick="saveJournalEntry()"
+                  class="col-span-2 py-2.5 rounded-xl text-xs font-bold transition shadow-sm"
+                >
+                  ${editingEntryId ? 'Update Entry' : 'Save Entry'}
+                </button>
+              </div>
+            </div>
+          </section>
+        `}
+
+        <section class="surface-card rounded-2xl p-4 border shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-secondary-ink">Recent Entries (${escapeHtml(prof.characterName)})</h3>
+            <button onclick="switchTab('entries')" class="text-xs font-semibold text-theme-main hover:underline">View All</button>
+          </div>
+          ${recentEntries.length === 0 ? `
+            <p class="text-xs text-secondary-ink text-center py-3">No recent entries yet.</p>
+          ` : `
+            <div class="divide-y divide-gray-200/60">
+              ${recentEntries.map(e => {
+                const total = e.lines.reduce((sum, l) => sum + (parseFloat(l.debit) || 0), 0);
+                return `
+                  <div class="py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-semibold text-primary-ink truncate">${escapeHtml(e.description)}</p>
+                      <p class="text-[11px] text-secondary-ink">${formatDisplayDate(e.date)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-xs font-bold mono text-primary-ink">₱${formatMoney(total)}</span>
+                      <button onclick="beginEditEntry('${e.id}')" class="text-[11px] font-semibold text-theme-main hover:underline">Edit</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+
+      refreshVoucherTotalsDom();
+    }
+
+    function renderVoucherLinesHtml() {
+      return draftLines.map((line, idx) => {
+        const meta = getAccountMeta(line.account);
+        const showSub = meta && meta.hasSub;
+        const isCreditRow = (parseFloat(line.credit) || 0) > 0 && !(parseFloat(line.debit) || 0);
+        const subListId = `sub-list-${idx}`;
+
+        return `
+          <div class="p-2 rounded-xl border surface-card space-y-1.5">
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <div class="col-span-6">
+                <input
+                  type="text"
+                  list="coa-datalist"
+                  placeholder="Select or type title..."
+                  value="${escapeHtml(line.account)}"
+                  onchange="handleAccountCommit(${idx}, this.value)"
+                  oninput="draftLines[${idx}].account = this.value"
+                  class="w-full journal-input rounded-lg px-2.5 py-2 text-xs font-semibold ${isCreditRow ? 'pl-5' : ''}"
+                />
+              </div>
+
+              <div class="col-span-3">
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value="${escapeHtml(line.debit)}"
+                  oninput="handleAmountInput(${idx}, 'debit', this.value)"
+                  class="w-full journal-input rounded-lg px-2 py-2 text-xs mono text-right font-semibold"
+                />
+              </div>
+
+              <div class="col-span-3 flex items-center gap-1">
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value="${escapeHtml(line.credit)}"
+                  oninput="handleAmountInput(${idx}, 'credit', this.value)"
+                  class="w-full journal-input rounded-lg px-2 py-2 text-xs mono text-right font-semibold"
+                />
+                ${draftLines.length > 2 ? `
+                  <button onclick="removeDraftLine(${idx})" title="Remove line" class="text-secondary-ink hover:text-red-500 px-0.5 font-bold">&times;</button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${showSub ? `
+              <div class="pl-3 flex items-center gap-2">
+                <span class="text-[11px] italic text-secondary-ink shrink-0">Sub-Ledger:</span>
+                <datalist id="${subListId}">
+                  ${(meta.subs || []).map(s => `<option value="${escapeHtml(s)}"></option>`).join('')}
+                </datalist>
+                <input
+                  type="text"
+                  list="${subListId}"
+                  placeholder="General (default if blank)..."
+                  value="${escapeHtml(line.sub || '')}"
+                  oninput="draftLines[${idx}].sub = this.value"
+                  class="w-full journal-input rounded-lg px-2.5 py-1 text-xs italic"
+                />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getVoucherValidation() {
+      const totalDebit = draftLines.reduce((s, l) => s + (parseFloat(l.debit) || 0), 0);
+      const totalCredit = draftLines.reduce((s, l) => s + (parseFloat(l.credit) || 0), 0);
+      const diff = Math.abs(totalDebit - totalCredit);
+      const isBalanced = totalDebit > 0 && diff < 0.005;
+
+      let missingAccount = false;
+      draftLines.forEach(l => {
+        const hasAmt = (parseFloat(l.debit) || 0) > 0 || (parseFloat(l.credit) || 0) > 0;
+        if (hasAmt && !l.account.trim()) missingAccount = true;
+      });
+
+      const canSave = isBalanced && !missingAccount;
+      return { totalDebit, totalCredit, diff, isBalanced, missingAccount, canSave };
+    }
+
+    function renderVoucherTotalsHtml() {
+      const { totalDebit, totalCredit, diff, isBalanced, missingAccount, canSave } = getVoucherValidation();
+      return `
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-secondary-ink">Total Debit</div>
+            <div class="text-xs font-extrabold mono text-primary-ink mt-0.5">₱${formatMoney(totalDebit)}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-secondary-ink">Total Credit</div>
+            <div class="text-xs font-extrabold mono text-primary-ink mt-0.5">₱${formatMoney(totalCredit)}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-secondary-ink">Difference</div>
+            <div class="text-xs font-extrabold mono ${diff < 0.005 ? 'text-theme-main' : 'text-red-500'} mt-0.5">₱${formatMoney(diff)}</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-center mt-2 font-medium ${canSave ? 'text-theme-main' : 'text-secondary-ink'}">
+          ${missingAccount
+            ? 'Please select or type an Account Title for every entered amount.'
+            : isBalanced
+              ? '✓ Debits and Credits are equal. Ready to save.'
+              : 'Enter equal debit and credit amounts to enable saving.'}
+        </p>
+      `;
+    }
+
+    function refreshVoucherTotalsDom() {
+      const box = document.getElementById('voucher-totals-box');
+      if (box) box.innerHTML = renderVoucherTotalsHtml();
+
+      const btn = document.getElementById('save-entry-btn');
+      if (btn) {
+        const { canSave } = getVoucherValidation();
+        btn.disabled = !canSave;
+        btn.className = `col-span-2 py-2.5 rounded-xl text-xs font-bold transition shadow-sm ${
+          canSave ? 'bg-theme-main text-white hover:opacity-95' : 'surface-muted text-secondary-ink opacity-60 cursor-not-allowed'
+        }`;
+      }
+    }
+
+    function handleAmountInput(idx, side, val) {
+      if (side === 'debit') {
+        draftLines[idx].debit = val;
+        if (parseFloat(val) > 0 && draftLines[idx].credit) {
+          draftLines[idx].credit = '';
+          const linesContainer = document.getElementById('voucher-lines-container');
+          const row = linesContainer ? linesContainer.children[idx] : null;
+          const crInput = row ? row.querySelectorAll('input[type="number"]')[1] : null;
+          if (crInput) crInput.value = '';
+        }
+      } else {
+        draftLines[idx].credit = val;
+        if (parseFloat(val) > 0 && draftLines[idx].debit) {
+          draftLines[idx].debit = '';
+          const linesContainer = document.getElementById('voucher-lines-container');
+          const row = linesContainer ? linesContainer.children[idx] : null;
+          const drInput = row ? row.querySelectorAll('input[type="number"]')[0] : null;
+          if (drInput) drInput.value = '';
+        }
+      }
+      refreshVoucherTotalsDom();
+    }
+
+    function handleAccountCommit(idx, val) {
+      const prevMeta = getAccountMeta(draftLines[idx].account);
+      draftLines[idx].account = val;
+      const newMeta = getAccountMeta(val);
+      const hadSub = Boolean(prevMeta && prevMeta.hasSub);
+      const hasSub = Boolean(newMeta && newMeta.hasSub);
+      if (hadSub !== hasSub) {
+        const linesContainer = document.getElementById('voucher-lines-container');
+        if (linesContainer) linesContainer.innerHTML = renderVoucherLinesHtml();
+      }
+      refreshVoucherTotalsDom();
+    }
+
+    function startNewVoucher() {
+      editingEntryId = null;
+      voucherOpen = true;
+      render();
+    }
+
+    function cancelVoucher() {
+      editingEntryId = null;
+      voucherOpen = false;
+      render();
+    }
+
+    function toggleDeferred(checked) {
+      draftDeferred = checked;
+      if (checked && !draftDate) {
+        draftDate = toLocalISOString(new Date());
+      }
+      render();
+    }
+
+    function addDraftLine() {
+      draftLines.push({ account: '', sub: '', debit: '', credit: '' });
+      const linesContainer = document.getElementById('voucher-lines-container');
+      if (linesContainer) linesContainer.innerHTML = renderVoucherLinesHtml();
+      refreshVoucherTotalsDom();
+    }
+
+    function removeDraftLine(idx) {
+      if (draftLines.length > 2) {
+        draftLines.splice(idx, 1);
+        const linesContainer = document.getElementById('voucher-lines-container');
+        if (linesContainer) linesContainer.innerHTML = renderVoucherLinesHtml();
+        refreshVoucherTotalsDom();
+      }
+    }
+
+    function clearDraft() {
+      editingEntryId = null;
+      draftLines = [
+        { account: '', sub: '', debit: '', credit: '' },
+        { account: '', sub: '', debit: '', credit: '' }
+      ];
+      draftDesc = '';
+      render();
+    }
+
+    function applyPreset(presetId, switchToJournalTab) {
+      const prof = getActiveProfile();
+      const preset = prof.presets.find(p => p.id === presetId);
+      if (!preset) return;
+      editingEntryId = null;
+      draftLines = preset.lines.map(l => ({
+        account: l.account || '',
+        sub: l.sub || '',
+        debit: l.debit || '',
+        credit: l.credit || ''
+      }));
+      draftDesc = preset.desc || '';
+      voucherOpen = true;
+      if (switchToJournalTab) switchTab('journalize');
+      else render();
+    }
+
+    function beginEditEntry(entryId) {
+      const prof = getActiveProfile();
+      const entry = prof.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      editingEntryId = entry.id;
+      const ordered = sortLinesDebitsFirstByCode(entry.lines);
+      draftLines = ordered.map(l => ({
+        account: l.account,
+        sub: l.sub || '',
+        debit: l.debit > 0 ? String(l.debit) : '',
+        credit: l.credit > 0 ? String(l.credit) : ''
+      }));
+      draftDesc = entry.description || '';
+      draftDeferred = Boolean(entry.deferred);
+      draftDate = entry.date;
+      voucherOpen = true;
+      switchTab('journalize');
+    }
+
+    function saveJournalEntry() {
+      const { canSave } = getVoucherValidation();
+      if (!canSave) return;
+
+      const prof = getActiveProfile();
+      const rawLines = draftLines
+        .filter(l => l.account.trim() && ((parseFloat(l.debit) || 0) > 0 || (parseFloat(l.credit) || 0) > 0))
+        .map(l => {
+          const meta = getAccountMeta(l.account.trim());
+          const subVal = (l.sub || '').trim() || (meta && meta.hasSub ? 'General' : '');
+          return {
+            account: l.account.trim(),
+            sub: subVal,
+            debit: parseFloat(l.debit) || 0,
+            credit: parseFloat(l.credit) || 0
+          };
+        });
+
+      const cleanLines = sortLinesDebitsFirstByCode(rawLines);
+      if (cleanLines.length < 2) return;
+
+      cleanLines.forEach(l => {
+        let coaItem = getAccountMeta(l.account);
+        if (!coaItem) {
+          coaItem = {
+            code: String(1900 + prof.coa.length),
+            name: l.account,
+            type: 'Asset',
+            classification: 'Current Asset',
+            hasSub: Boolean(l.sub),
+            mandatorySub: false,
+            subs: l.sub ? [l.sub] : []
+          };
+          prof.coa.push(coaItem);
+        }
+      });
+
+      const timestamp = draftDeferred ? draftDate : toLocalISOString(new Date());
+
+      if (editingEntryId) {
+        const idx = prof.entries.findIndex(e => e.id === editingEntryId);
+        if (idx !== -1) {
+          prof.entries[idx] = {
+            ...prof.entries[idx],
+            date: timestamp,
+            deferred: draftDeferred,
+            description: draftDesc.trim() || 'Journal Entry',
+            lines: cleanLines
+          };
+        }
+      } else {
+        prof.entries.push({
+          id: 'e_' + Date.now(),
+          date: timestamp,
+          deferred: draftDeferred,
+          description: draftDesc.trim() || 'Journal Entry',
+          lines: cleanLines
+        });
+      }
+
+      saveRootStore();
+      editingEntryId = null;
+      clearDraft();
+      voucherOpen = false;
+      switchTab('entries');
+    }
+
+    // =========================================================
+    // 10. ENTRIES SCREEN
+    // =========================================================
+    function renderEntries(container) {
+      const prof = getActiveProfile();
+      const filtered = [...prof.entries]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .filter(e => {
+          const matchesSearch = !entrySearch ||
+            (e.description || '').toLowerCase().includes(entrySearch.toLowerCase()) ||
+            e.lines.some(l =>
+              l.account.toLowerCase().includes(entrySearch.toLowerCase()) ||
+              (l.sub || '').toLowerCase().includes(entrySearch.toLowerCase())
+            );
+          const matchesDate = !entryDateFilter || e.date.startsWith(entryDateFilter);
+          return matchesSearch && matchesDate;
+        });
+
+      container.innerHTML = `
+        <section class="surface-card rounded-2xl p-4 border shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-primary-ink">Journal Entries</h2>
+              <p class="text-xs text-secondary-ink">${filtered.length} of ${prof.entries.length} entries</p>
+            </div>
+            <button onclick="openJournalVoucherFromHome()" class="px-3 py-2 rounded-xl bg-theme-main text-white text-xs font-bold shadow-sm">
+              + New Entry
+            </button>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2">
+            <input
+              type="text"
+              placeholder="Search account, subsidiary, memo..."
+              value="${escapeHtml(entrySearch)}"
+              oninput="entrySearch = this.value; render();"
+              class="col-span-7 journal-input rounded-xl px-3 py-2 text-xs"
+            />
+            <input
+              type="date"
+              value="${entryDateFilter}"
+              onchange="entryDateFilter = this.value; render();"
+              class="col-span-5 journal-input rounded-xl px-2.5 py-2 text-xs"
+            />
+          </div>
+        </section>
+
+        ${filtered.length === 0 ? `
+          <div class="surface-card rounded-2xl p-8 border text-center text-xs text-secondary-ink">
+            No journal entries yet.
+          </div>
+        ` : filtered.map(entry => {
+          const orderedLines = sortLinesDebitsFirstByCode(entry.lines);
+          return `
+            <article class="surface-card rounded-2xl border shadow-sm overflow-hidden">
+              <div class="bg-theme-banner text-white px-3.5 py-2 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-white">${formatDisplayDate(entry.date)}</span>
+                  ${entry.deferred ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/20 text-white font-medium">Deferred</span>` : ''}
+                </div>
+                <div class="flex items-center gap-3">
+                  <button onclick="beginEditEntry('${entry.id}')" class="text-[11px] text-white font-semibold hover:underline">
+                    Edit
+                  </button>
+                  <button onclick="deleteEntry('${entry.id}')" class="text-[11px] text-white/80 hover:text-white font-semibold">
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              <div class="surface-muted px-3.5 py-1.5 border-b grid grid-cols-12 text-[10px] font-bold uppercase tracking-wider text-secondary-ink">
+                <div class="col-span-6">Account Title</div>
+                <div class="col-span-3 text-right">Debit</div>
+                <div class="col-span-3 text-right">Credit</div>
+              </div>
+
+              <div class="divide-y divide-gray-200/50 px-3.5 py-1">
+                ${orderedLines.map(line => {
+                  const isCredit = line.credit > 0 && line.debit === 0;
+                  return `
+                    <div class="py-2 grid grid-cols-12 items-start text-xs">
+                      <div class="col-span-6 ${isCredit ? 'pl-5' : ''}">
+                        <div class="font-semibold text-primary-ink">${escapeHtml(line.account)}</div>
+                        ${line.sub ? `<div class="italic text-primary-ink text-[11px] mt-0.5">${escapeHtml(line.sub)}</div>` : ''}
+                      </div>
+                      <div class="col-span-3 text-right mono font-semibold text-primary-ink">
+                        ${line.debit > 0 ? formatMoney(line.debit) : ''}
+                      </div>
+                      <div class="col-span-3 text-right mono font-semibold text-primary-ink">
+                        ${line.credit > 0 ? formatMoney(line.credit) : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="surface-subtle px-3.5 py-2 border-t text-[11px] text-secondary-ink italic">
+                "${escapeHtml(entry.description || '')}"
+              </div>
+            </article>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function deleteEntry(id) {
+      const prof = getActiveProfile();
+      prof.entries = prof.entries.filter(e => e.id !== id);
+      saveRootStore();
+      render();
+    }
+
+    // =========================================================
+    // 11. BALANCES & FINANCIAL STATEMENTS SCREEN
+    // =========================================================
+    function renderBalances(container) {
+      const ledger = computeLedger();
+      const accounts = Object.values(ledger).sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
+
+      let totalDr = 0;
+      let totalCr = 0;
+      accounts.forEach(acc => {
+        if (acc.balance > 0) {
+          if (acc.normalSide === 'Dr') totalDr += acc.balance;
+          else totalCr += acc.balance;
+        } else if (acc.balance < 0) {
+          if (acc.normalSide === 'Dr') totalCr += Math.abs(acc.balance);
+          else totalDr += Math.abs(acc.balance);
+        }
+      });
+
+      const sections = [
+        { title: 'CURRENT ASSETS', match: a => a.type === 'Asset' && !(a.classification || '').includes('Non-Current') },
+        { title: 'NON-CURRENT ASSETS', match: a => a.type === 'Asset' && (a.classification || '').includes('Non-Current') },
+        { title: 'CURRENT LIABILITIES', match: a => a.type === 'Liability' && !(a.classification || '').includes('Non-Current') },
+        { title: 'NON-CURRENT LIABILITIES', match: a => a.type === 'Liability' && (a.classification || '').includes('Non-Current') },
+        { title: 'EQUITY / CAPITAL', match: a => a.type === 'Equity' },
+        { title: 'REVENUE / INCOME', match: a => a.type === 'Income' },
+        { title: 'EXPENSES', match: a => a.type === 'Expense' }
+      ];
+
+      const currentYr = new Date().getFullYear();
+      const yearOptions = [currentYr - 1, currentYr, currentYr + 1];
+
+      container.innerHTML = `
+        <section class="surface-card rounded-2xl p-4 border shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-secondary-ink">Trial Balance Check</span>
+            <span class="text-xs font-bold text-theme-main bg-theme-soft px-2.5 py-0.5 rounded-full">
+              ${Math.abs(totalDr - totalCr) < 0.01 ? '✓ Trial Balance Equal' : '⚠ Out of Balance'}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 surface-muted rounded-xl p-3 border">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-secondary-ink">Total Debit Balances</div>
+              <div class="text-sm font-extrabold mono text-primary-ink mt-0.5">₱${formatMoney(totalDr)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase text-secondary-ink">Total Credit Balances</div>
+              <div class="text-sm font-extrabold mono text-primary-ink mt-0.5">₱${formatMoney(totalCr)}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-primary-ink">Running Account Balances</h2>
+            <button onclick="openSettingsSection('ledger')" class="text-xs font-semibold text-theme-main hover:underline">
+              Sub-Ledgers
+            </button>
+          </div>
+
+          ${sections.map(sec => {
+            const group = accounts.filter(sec.match);
+            if (group.length === 0) return '';
+            return `
+              <div class="surface-card rounded-2xl border shadow-sm overflow-hidden">
+                <div class="surface-muted px-4 py-2 border-b text-[11px] font-extrabold uppercase tracking-wider text-secondary-ink">
+                  ${sec.title}
+                </div>
+                <div class="divide-y divide-gray-200/50">
+                  ${group.map(acc => {
+                    const subList = Object.values(acc.subs || {});
+                    return `
+                      <div class="p-3.5 hover:opacity-95 transition">
+                        <div onclick="openAccountHistoryModal('${escapeHtml(acc.name)}')" class="flex items-center justify-between cursor-pointer">
+                          <div>
+                            <div class="text-xs font-bold text-primary-ink">
+                              <span class="mono text-[11px] text-secondary-ink mr-1.5">${escapeHtml(acc.code)}</span>${escapeHtml(acc.name)}
+                            </div>
+                            <div class="text-[11px] text-secondary-ink mt-0.5">${acc.postings} postings · Tap to view ledger</div>
+                          </div>
+                          <div class="text-right">
+                            <div class="text-xs font-extrabold mono text-primary-ink">₱${formatMoney(acc.balance)}</div>
+                            <div class="text-[10px] text-secondary-ink font-medium">Normal ${acc.normalSide}</div>
+                          </div>
+                        </div>
+
+                        ${acc.hasSub && subList.length > 0 ? `
+                          <div class="mt-2.5 pt-2 border-t border-gray-200/60 pl-3 space-y-1">
+                            <div class="text-[10px] uppercase tracking-wider text-secondary-ink font-semibold italic">
+                              Subsidiaries
+                            </div>
+                            ${subList.map(sub => `
+                              <div class="flex items-center justify-between text-xs text-primary-ink">
+                                <span class="italic font-medium">• ${escapeHtml(sub.name)}</span>
+                                <span class="mono italic font-semibold">₱${formatMoney(sub.balance)}</span>
+                              </div>
+                            `).join('')}
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <section class="surface-card rounded-2xl p-4 border shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-primary-ink">Financial Statements</h3>
+            <p class="text-[11px] text-secondary-ink">Generated at month-end & running current period</p>
+          </div>
+
+          <div class="surface-muted p-2.5 rounded-xl border space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="fsMode = 'monthly'; render();" class="py-1.5 rounded-lg text-xs font-bold transition ${fsMode === 'monthly' ? 'bg-theme-banner text-white shadow-sm' : 'surface-card text-primary-ink border'}">
+                Monthly Statements
+              </button>
+              <button onclick="fsMode = 'annual'; render();" class="py-1.5 rounded-lg text-xs font-bold transition ${fsMode === 'annual' ? 'bg-theme-banner text-white shadow-sm' : 'surface-card text-primary-ink border'}">
+                Annual Statements
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <select onchange="fsPeriodType = this.value; render();" class="journal-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                <option value="calendar" ${fsPeriodType === 'calendar' ? 'selected' : ''}>Calendar Year (Default)</option>
+                <option value="fiscal" ${fsPeriodType === 'fiscal' ? 'selected' : ''}>Fiscal Year</option>
+              </select>
+
+              ${fsMode === 'monthly' ? `
+                <input type="month" value="${fsSelectedMonth}" onchange="fsSelectedMonth = this.value; render();" class="journal-input rounded-lg px-2.5 py-1.5 text-xs font-semibold" />
+              ` : `
+                <select onchange="fsSelectedYear = parseInt(this.value); render();" class="journal-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                  ${yearOptions.map(yr => `
+                    <option value="${yr}" ${fsSelectedYear === yr ? 'selected' : ''}>Year ${yr}</option>
+                  `).join('')}
+                </select>
+              `}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="openFinancialStatement('sfp')" class="w-full p-3 rounded-xl surface-subtle hover:bg-theme-soft border flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-bold text-primary-ink">Statement of Financial Position (SFP)</div>
+                <div class="text-[11px] text-secondary-ink">Current & Non-Current Assets, Liabilities, Equity</div>
+              </div>
+              <span class="text-xs font-bold text-theme-main">View</span>
+            </button>
+
+            <button onclick="openFinancialStatement('sce')" class="w-full p-3 rounded-xl surface-subtle hover:bg-theme-soft border flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-bold text-primary-ink">Statement of Changes in Equity</div>
+                <div class="text-[11px] text-secondary-ink">Beginning Capital, Net Income, Ending Capital</div>
+              </div>
+              <span class="text-xs font-bold text-theme-main">View</span>
+            </button>
+
+            <button onclick="openFinancialStatement('is')" class="w-full p-3 rounded-xl surface-subtle hover:bg-theme-soft border flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-bold text-primary-ink">Income Statement</div>
+                <div class="text-[11px] text-secondary-ink">Allowances, Revenues, and Expenses</div>
+              </div>
+              <span class="text-xs font-bold text-theme-main">View</span>
+            </button>
+
+            <button onclick="openFinancialStatement('scf')" class="w-full p-3 rounded-xl surface-subtle hover:bg-theme-soft border flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-bold text-primary-ink">Statement of Cash Flows</div>
+                <div class="text-[11px] text-secondary-ink">Operating, Investing, and Financing Cash Flows</div>
+              </div>
+              <span class="text-xs font-bold text-theme-main">View</span>
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================
+    // 12. FINANCIAL STATEMENT GENERATOR MODAL
+    // =========================================================
+    function openFinancialStatement(type) {
+      const prof = getActiveProfile();
+      const now = new Date();
+      let startDate, endDate, isIncomplete = false, asOfLabel = '', periodEndedLabel = '';
+
+      if (fsMode === 'monthly') {
+        const [yr, mo] = fsSelectedMonth.split('-').map(Number);
+        startDate = new Date(yr, mo - 1, 1, 0, 0, 0);
+        const lastDayOfMonth = new Date(yr, mo, 0, 23, 59, 59);
+        if (now < lastDayOfMonth) {
+          isIncomplete = true;
+          endDate = now;
+        } else {
+          endDate = lastDayOfMonth;
+        }
+        asOfLabel = `As of ${formatLongDate(endDate)}`;
+        periodEndedLabel = isIncomplete
+          ? `As of ${formatLongDate(endDate)}`
+          : `For the Month ended ${formatLongDate(endDate)}`;
+      } else {
+        const startMonth = fsPeriodType === 'fiscal' ? (prof.fiscalStartMonth - 1) : 0;
+        startDate = new Date(fsSelectedYear, startMonth, 1, 0, 0, 0);
+        const endYear = fsPeriodType === 'fiscal' && startMonth > 0 ? fsSelectedYear + 1 : fsSelectedYear;
+        const endMonth = fsPeriodType === 'fiscal' && startMonth > 0 ? startMonth : 12;
+        const lastDayOfYear = new Date(endYear, endMonth, 0, 23, 59, 59);
+        if (now < lastDayOfYear) {
+          isIncomplete = true;
+          endDate = now;
+        } else {
+          endDate = lastDayOfYear;
+        }
+        asOfLabel = `As of ${formatLongDate(endDate)}`;
+        periodEndedLabel = isIncomplete
+          ? `As of ${formatLongDate(endDate)}`
+          : `For the Year ended ${formatLongDate(endDate)}`;
+      }
+
+      const periodLedger = computeLedger(e => {
+        const d = new Date(e.date);
+        return d >= startDate && d <= endDate;
+      });
+
+      const cumulativeLedger = computeLedger(e => new Date(e.date) <= endDate);
+
+      const titles = {
+        sfp: 'Statement of Financial Position',
+        sce: 'Statement of Changes in Equity',
+        is: 'Income Statement',
+        scf: 'Statement of Cash Flows'
+      };
+
+      const statementTitle = `${titles[type]}${isIncomplete ? ' (running amount)' : ''}`;
+      const dateSubheader = type === 'sfp' ? asOfLabel : periodEndedLabel;
+
+      let bodyHtml = '';
+
+      if (type === 'is') {
+        const incomes = Object.values(periodLedger).filter(a => a.type === 'Income' && Math.abs(a.balance) > 0);
+        const expenses = Object.values(periodLedger).filter(a => a.type === 'Expense' && Math.abs(a.balance) > 0);
+        const totalIncome = incomes.reduce((s, a) => s + a.balance, 0);
+        const totalExpense = expenses.reduce((s, a) => s + a.balance, 0);
+        const netIncome = totalIncome - totalExpense;
+
+        bodyHtml = `
+          <div class="space-y-4 text-xs">
+            <div>
+              <div class="font-bold uppercase text-secondary-ink mb-1.5">Revenues & Allowances</div>
+              ${incomes.length === 0 ? `<div class="text-secondary-ink italic">No income recorded for this period</div>` : incomes.map(a => `
+                <div class="flex justify-between py-1">
+                  <span>${escapeHtml(a.name)}</span>
+                  <span class="mono">₱${formatMoney(a.balance)}</span>
+                </div>
+              `).join('')}
+              <div class="flex justify-between py-1 mt-1 single-underline">
+                <span>Total Income</span>
+                <span class="mono">₱${formatMoney(totalIncome)}</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="font-bold uppercase text-secondary-ink mb-1.5">Expenses</div>
+              ${expenses.length === 0 ? `<div class="text-secondary-ink italic">No expenses recorded for this period</div>` : expenses.map(a => `
+                <div class="flex justify-between py-1">
+                  <span>${escapeHtml(a.name)}</span>
+                  <span class="mono">₱${formatMoney(a.balance)}</span>
+                </div>
+              `).join('')}
+              <div class="flex justify-between py-1 mt-1 single-underline">
+                <span>Total Expenses</span>
+                <span class="mono">₱${formatMoney(totalExpense)}</span>
+              </div>
+            </div>
+
+            <div class="flex justify-between py-1.5 text-sm double-underline">
+              <span>Net Income / (Loss)</span>
+              <span class="mono">₱${formatMoney(netIncome)}</span>
+            </div>
+          </div>
+        `;
+      } else if (type === 'sce') {
+        const equityAccounts = Object.values(cumulativeLedger).filter(a => a.type === 'Equity');
+        const capitalBal = equityAccounts.reduce((s, a) => s + a.balance, 0);
+        const incomes = Object.values(periodLedger).filter(a => a.type === 'Income');
+        const expenses = Object.values(periodLedger).filter(a => a.type === 'Expense');
+        const netIncome = incomes.reduce((s, a) => s + a.balance, 0) - expenses.reduce((s, a) => s + a.balance, 0);
+        const endingCapital = capitalBal + netIncome;
+
+        bodyHtml = `
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between py-1">
+              <span>${escapeHtml(prof.characterName)}, Capital — Beginning</span>
+              <span class="mono">₱${formatMoney(capitalBal)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span>Add: Net Income for the Period</span>
+              <span class="mono">₱${formatMoney(netIncome)}</span>
+            </div>
+            <div class="flex justify-between py-1.5 text-sm double-underline mt-2">
+              <span>${escapeHtml(prof.characterName)}, Capital — Ending</span>
+              <span class="mono">₱${formatMoney(endingCapital)}</span>
+            </div>
+          </div>
+        `;
+      } else if (type === 'sfp') {
+        const currAssets = Object.values(cumulativeLedger).filter(a => a.type === 'Asset' && !(a.classification || '').includes('Non-Current') && Math.abs(a.balance) > 0);
+        const nonCurrAssets = Object.values(cumulativeLedger).filter(a => a.type === 'Asset' && (a.classification || '').includes('Non-Current') && Math.abs(a.balance) > 0);
+        const currLiab = Object.values(cumulativeLedger).filter(a => a.type === 'Liability' && !(a.classification || '').includes('Non-Current') && Math.abs(a.balance) > 0);
+        const nonCurrLiab = Object.values(cumulativeLedger).filter(a => a.type === 'Liability' && (a.classification || '').includes('Non-Current') && Math.abs(a.balance) > 0);
+        const equities = Object.values(cumulativeLedger).filter(a => a.type === 'Equity');
+
+        const cumIncome = Object.values(cumulativeLedger).filter(a => a.type === 'Income').reduce((s, a) => s + a.balance, 0);
+        const cumExpense = Object.values(cumulativeLedger).filter(a => a.type === 'Expense').reduce((s, a) => s + a.balance, 0);
+        const netIncome = cumIncome - cumExpense;
+
+        const totalAssets = currAssets.reduce((s, a) => s + a.balance, 0) + nonCurrAssets.reduce((s, a) => s + a.balance, 0);
+        const totalLiab = currLiab.reduce((s, a) => s + a.balance, 0) + nonCurrLiab.reduce((s, a) => s + a.balance, 0);
+        const totalEquity = equities.reduce((s, a) => s + a.balance, 0) + netIncome;
+        const totalLiabAndEq = totalLiab + totalEquity;
+
+        bodyHtml = `
+          <div class="space-y-4 text-xs">
+            <div>
+              <div class="font-bold uppercase text-secondary-ink mb-1">Current Assets</div>
+              ${currAssets.length === 0 ? `<div class="text-secondary-ink italic">None</div>` : currAssets.map(a => `
+                <div class="flex justify-between py-0.5">
+                  <span>${escapeHtml(a.name)}</span>
+                  <span class="mono">₱${formatMoney(a.balance)}</span>
+                </div>
+              `).join('')}
+
+              ${nonCurrAssets.length > 0 ? `
+                <div class="font-bold uppercase text-secondary-ink mt-2 mb-1">Non-Current Assets</div>
+                ${nonCurrAssets.map(a => `
+                  <div class="flex justify-between py-0.5">
+                    <span>${escapeHtml(a.name)}</span>
+                    <span class="mono">₱${formatMoney(a.balance)}</span>
+                  </div>
+                `).join('')}
+              ` : ''}
+
+              <div class="flex justify-between py-1.5 text-sm double-underline mt-1.5">
+                <span>Total Assets</span>
+                <span class="mono">₱${formatMoney(totalAssets)}</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="font-bold uppercase text-secondary-ink mb-1">Liabilities</div>
+              ${[...currLiab, ...nonCurrLiab].length === 0
+                ? `<div class="text-secondary-ink italic">No liabilities</div>`
+                : [...currLiab, ...nonCurrLiab].map(a => `
+                  <div class="flex justify-between py-0.5">
+                    <span>${escapeHtml(a.name)}</span>
+                    <span class="mono">₱${formatMoney(a.balance)}</span>
+                  </div>
+                `).join('')}
+              <div class="flex justify-between py-1 single-underline mt-1">
+                <span>Total Liabilities</span>
+                <span class="mono">₱${formatMoney(totalLiab)}</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="font-bold uppercase text-secondary-ink mb-1">Owner's Equity</div>
+              ${equities.map(a => `
+                <div class="flex justify-between py-0.5">
+                  <span>${escapeHtml(a.name)}</span>
+                  <span class="mono">₱${formatMoney(a.balance)}</span>
+                </div>
+              `).join('')}
+              <div class="flex justify-between py-0.5">
+                <span>Net Income (${isIncomplete ? 'Running' : 'Closed to Capital'})</span>
+                <span class="mono">₱${formatMoney(netIncome)}</span>
+              </div>
+              <div class="flex justify-between py-1 single-underline mt-1">
+                <span>Total Equity</span>
+                <span class="mono">₱${formatMoney(totalEquity)}</span>
+              </div>
+            </div>
+
+            <div class="flex justify-between py-1.5 text-sm double-underline">
+              <span>Total Liabilities and Equity</span>
+              <span class="mono">₱${formatMoney(totalLiabAndEq)}</span>
+            </div>
+          </div>
+        `;
+      } else if (type === 'scf') {
+        let operatingNet = 0;
+        let investingNet = 0;
+        let financingNet = 0;
+
+        prof.entries.forEach(entry => {
+          const d = new Date(entry.date);
+          if (d < startDate || d > endDate) return;
+          const cashLines = entry.lines.filter(l => l.account === 'Cash' || l.account === 'Savings');
+          const nonCashLines = entry.lines.filter(l => l.account !== 'Cash' && l.account !== 'Savings');
+          const cashDelta = cashLines.reduce((s, l) => s + (l.debit - l.credit), 0);
+          if (cashDelta === 0) return;
+
+          const isCapital = nonCashLines.some(l => {
+            const meta = getAccountMeta(l.account);
+            return meta && meta.type === 'Equity';
+          });
+          const isInvesting = nonCashLines.some(l => {
+            const meta = getAccountMeta(l.account);
+            return meta && meta.type === 'Asset' && (meta.classification || '').includes('Non-Current');
+          });
+
+          if (isCapital) financingNet += cashDelta;
+          else if (isInvesting) investingNet += cashDelta;
+          else operatingNet += cashDelta;
+        });
+
+        const netChange = operatingNet + investingNet + financingNet;
+        const endingCash = (cumulativeLedger['Cash'] ? cumulativeLedger['Cash'].balance : 0) +
+                           (cumulativeLedger['Savings'] ? cumulativeLedger['Savings'].balance : 0);
+        const beginningCash = endingCash - netChange;
+
+        bodyHtml = `
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between py-1">
+              <span>Cash Flows from Operating Activities</span>
+              <span class="mono">₱${formatMoney(operatingNet)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span>Cash Flows from Investing Activities</span>
+              <span class="mono">₱${formatMoney(investingNet)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span>Cash Flows from Financing / Capital Activities</span>
+              <span class="mono">₱${formatMoney(financingNet)}</span>
+            </div>
+            <div class="flex justify-between py-1 single-underline">
+              <span>Net Increase / (Decrease) in Cash & Savings</span>
+              <span class="mono">₱${formatMoney(netChange)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span>Cash & Savings, Beginning of Period</span>
+              <span class="mono">₱${formatMoney(beginningCash)}</span>
+            </div>
+            <div class="flex justify-between py-1.5 text-sm double-underline">
+              <span>Cash & Savings, End of Period</span>
+              <span class="mono">₱${formatMoney(endingCash)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between border-b border-gray-200 pb-3">
+            <div class="text-center flex-1">
+              <h3 class="text-sm font-extrabold">${escapeHtml(statementTitle)}</h3>
+              <p class="text-xs font-bold text-theme-main mt-0.5">${escapeHtml(prof.characterName)}</p>
+              <p class="text-[11px] text-secondary-ink mt-0.5">${escapeHtml(dateSubheader)}</p>
+            </div>
+            <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold px-2">&times;</button>
+          </div>
+
+          ${bodyHtml}
+
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-theme-banner text-white text-xs font-bold">
+            Close Statement
+          </button>
+        </div>
+      `);
+    }
+
+    // =========================================================
+    // 13. ACCOUNT T-LEDGER HISTORY MODAL
+    // =========================================================
+    function openAccountHistoryModal(accName) {
+      const ledger = computeLedger();
+      const acc = ledger[accName];
+      if (!acc) return;
+
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold"><span class="mono text-secondary-ink mr-1">${escapeHtml(acc.code)}</span>${escapeHtml(acc.name)}</h3>
+              <p class="text-[11px] text-secondary-ink">${acc.classification} · Normal ${acc.normalSide} · Balance: ₱${formatMoney(acc.balance)}</p>
+            </div>
+            <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold px-2">&times;</button>
+          </div>
+
+          <div class="space-y-2 max-h-72 overflow-y-auto">
+            ${acc.history.length === 0 ? `<p class="text-xs text-secondary-ink text-center py-6">No postings yet.</p>` : acc.history.map(h => `
+              <div class="p-2.5 rounded-xl surface-subtle border flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-semibold">${escapeHtml(h.desc)}</div>
+                  ${h.sub ? `<div class="italic text-[11px] text-secondary-ink">${escapeHtml(h.sub)}</div>` : ''}
+                  <div class="text-[10px] text-secondary-ink mt-0.5">${formatDisplayDate(h.date)}</div>
+                </div>
+                <div class="text-right mono font-bold">
+                  ${h.debit > 0 ? `<div>Dr ₱${formatMoney(h.debit)}</div>` : ''}
+                  ${h.credit > 0 ? `<div>Cr ₱${formatMoney(h.credit)}</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================
+    // 14. SETTINGS HUB & SUB-MODALS
+    // =========================================================
+    function openSettingsModal() {
+      const prof = getActiveProfile();
+      showModal(`
+        <div class="p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+            <div>
+              <h3 class="text-base font-extrabold">JournalEx Settings</h3>
+              <p class="text-xs text-secondary-ink">Active Profile: <span class="font-bold text-primary-ink">${escapeHtml(prof.characterName)}</span></p>
+            </div>
+            <button onclick="closeModal()" class="text-secondary-ink text-xl font-bold px-2">&times;</button>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="openSettingsSection('ledger')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+              <div class="text-xs font-bold text-primary-ink">Ledger & Subsidiary Settings</div>
+              <div class="text-[11px] text-secondary-ink">Edit, delete, or reorder subsidiaries & General fallback</div>
+            </button>
+
+            <button onclick="openSettingsSection('interface')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+              <div class="text-xs font-bold text-primary-ink">Interface Settings</div>
+              <div class="text-[11px] text-secondary-ink">Light/Dark mode, gradients & layered custom background</div>
+            </button>
+
+            <button onclick="openSettingsSection('coa')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+              <div class="text-xs font-bold text-primary-ink">Chart of Accounts (nxyz Codes)</div>
+              <div class="text-[11px] text-secondary-ink">Editable codes (1001, 1101), Current vs. Non-Current</div>
+            </button>
+
+            <button onclick="openSettingsSection('period')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+              <div class="text-xs font-bold text-primary-ink">Character & Period Settings</div>
+              <div class="text-[11px] text-secondary-ink">Character name, Calendar Year vs. Fiscal Year</div>
+            </button>
+
+            <button onclick="openPresetsModal()" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+              <div class="text-xs font-bold text-primary-ink">Frequent Transaction Presets</div>
+              <div class="text-[11px] text-secondary-ink">Add, delete, or sort/reorder quick layouts</div>
+            </button>
+
+            <div class="pt-2 border-t border-gray-200/70 space-y-2">
+              <button onclick="openSettingsSection('profiles')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+                <div class="text-xs font-bold text-primary-ink">Switch Profile (Up to 5)</div>
+                <div class="text-[11px] text-secondary-ink">${rootStore.profiles.length}/5 profiles · Separate JSON per entity</div>
+              </button>
+
+              <button onclick="openSettingsSection('io')" class="w-full p-3.5 rounded-xl surface-subtle hover:bg-theme-soft border text-left transition">
+                <div class="text-xs font-bold text-primary-ink">Import, Export & Companion JSON Files</div>
+                <div class="text-[11px] text-secondary-ink">Export ${getProfileJsonFilename(prof)}, link folder, or load JSON</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openSettingsSection(section) {
+      const prof = getActiveProfile();
+
+      if (section === 'profiles') {
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Switch Profile (${rootStore.profiles.length}/5)</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="space-y-2">
+              ${rootStore.profiles.map(p => {
+                const active = p.id === rootStore.activeProfileId;
+                return `
+                  <div class="p-3 rounded-xl border flex items-center justify-between ${active ? 'bg-theme-soft border-theme-main' : 'surface-subtle'}">
+                    <div onclick="switchProfile('${p.id}')" class="cursor-pointer flex-1">
+                      <div class="text-xs font-bold">${escapeHtml(p.characterName)} ${active ? '(Active)' : ''}</div>
+                      <div class="text-[10px] text-secondary-ink mono">${getProfileJsonFilename(p)} · ${p.entries.length} entries</div>
+                    </div>
+                    ${!active && rootStore.profiles.length > 1 ? `
+                      <button onclick="deleteProfile('${p.id}')" class="text-red-500 text-[11px] font-semibold ml-2">Remove</button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${rootStore.profiles.length < 5 ? `
+              <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+                <div class="font-bold">Add New Entity / Business Profile</div>
+                <input id="new-profile-name" type="text" placeholder="e.g., My Sari-Sari Store" class="w-full journal-input rounded-lg px-2.5 py-2" />
+                <button onclick="createNewProfile()" class="w-full py-2 rounded-lg bg-theme-main text-white font-bold">
+                  + Create Profile (Up to 5)
+                </button>
+              </div>
+            ` : `<p class="text-xs text-secondary-ink text-center">Maximum of 5 profiles reached.</p>`}
+          </div>
+        `);
+      } else if (section === 'io') {
+        const filename = getProfileJsonFilename(prof);
+        const companionFiles = getCompanionFilenames();
+        const supportsDirPicker = 'showDirectoryPicker' in window && window.location.protocol !== 'file:';
+
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Import, Export & Companion JSON</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+              <div class="font-bold">Companion JSON Files in Your Project Folder</div>
+              <p class="text-[11px] text-secondary-ink">
+                Data auto-saves to <span class="font-semibold">localStorage</span> + <span class="font-semibold">IndexedDB</span>. Keep these JSON files alongside your HTML/CSS/fonts folder for backups or multi-file workflows:
+              </p>
+              <div class="space-y-1">
+                ${companionFiles.map(fn => {
+                  const st = companionFileStatuses[fn] || (directoryHandle ? 'ready' : 'browser-only');
+                  return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg surface-card border text-[11px]">
+                      <span class="mono font-semibold truncate">${escapeHtml(fn)}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-soft text-theme-dark shrink-0 ml-2">${escapeHtml(st)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              ${supportsDirPicker ? `
+                <button onclick="linkProjectFolderAndSync()" class="w-full py-2 rounded-xl bg-theme-banner text-white font-bold mt-1">
+                  ${directoryHandle ? 'Re-Sync Linked Project Folder' : 'Link Project Folder (Auto-Sync .json)'}
+                </button>
+              ` : `
+                <p class="text-[10px] text-secondary-ink italic">
+                  Tip: For automatic folder sync, host via HTTPS or local HTTP server in Chrome/Edge, or use Export/Import below.
+                </p>
+              `}
+            </div>
+
+            <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+              <div class="font-bold">Export Current Profile</div>
+              <p class="text-[11px] text-secondary-ink">Downloads <span class="mono font-semibold">${filename}</span> for <span class="font-semibold">${escapeHtml(prof.characterName)}</span>.</p>
+              <button onclick="exportProfileJson()" class="w-full py-2.5 rounded-xl bg-theme-main text-white font-bold">
+                Download ${filename}
+              </button>
+              <button onclick="exportFullStoreJson()" class="w-full py-2 rounded-xl surface-card border font-bold text-primary-ink">
+                Download Full Multi-Profile Store (journalex_store.json)
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+              <div class="font-bold">Import JSON File</div>
+              <p class="text-[11px] text-secondary-ink">Load a profile <span class="mono">entries_*.json</span> or a full <span class="mono">journalex_store.json</span> backup.</p>
+              <input type="file" accept=".json,application/json" onchange="importProfileJson(event)" class="w-full text-xs text-secondary-ink file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-theme-soft file:text-theme-main" />
+            </div>
+          </div>
+        `);
+      } else if (section === 'ledger') {
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Ledger & Subsidiary Settings</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <p class="text-[11px] text-secondary-ink">
+              Edit subsidiary names, reorder them (↑/↓), remove unneeded subsidiaries, or add new ones. Duplicate names on the same account are skipped so you can name distinct accounts clearly.
+            </p>
+
+            <div class="space-y-2.5 max-h-80 overflow-y-auto">
+              ${prof.coa.map((acc, accIdx) => `
+                <div class="p-3 rounded-xl surface-subtle border space-y-2">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-xs font-bold">
+                        <span class="mono text-[11px] text-secondary-ink mr-1">${escapeHtml(acc.code)}</span>${escapeHtml(acc.name)}
+                      </div>
+                      <div class="text-[10px] text-secondary-ink">${acc.classification} ${acc.mandatorySub ? '· Mandatory Sub-Ledger' : ''}</div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      ${acc.hasSub ? 'checked' : ''}
+                      ${acc.mandatorySub ? 'disabled' : ''}
+                      onchange="toggleAccountSub(${accIdx}, this.checked)"
+                      class="rounded"
+                    />
+                  </div>
+
+                  ${acc.hasSub ? `
+                    <div class="pl-2 border-l-2 border-gray-300 space-y-1.5">
+                      ${(acc.subs || []).map((subName, subIdx) => `
+                        <div class="flex items-center justify-between gap-1.5 surface-card px-2 py-1 rounded-lg border text-xs">
+                          <input
+                            type="text"
+                            value="${escapeHtml(subName)}"
+                            onchange="renameSubsidiary(${accIdx}, ${subIdx}, this.value)"
+                            class="flex-1 italic bg-transparent focus:outline-none font-medium"
+                          />
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="moveSubsidiary(${accIdx}, ${subIdx}, -1)" title="Move Up" class="px-1.5 py-0.5 text-[10px] surface-muted rounded">↑</button>
+                            <button onclick="moveSubsidiary(${accIdx}, ${subIdx}, 1)" title="Move Down" class="px-1.5 py-0.5 text-[10px] surface-muted rounded">↓</button>
+                            ${subName !== 'General' ? `
+                              <button onclick="deleteSubsidiary(${accIdx}, ${subIdx})" title="Delete" class="px-1.5 py-0.5 text-[10px] text-red-500 rounded font-bold">&times;</button>
+                            ` : ''}
+                          </div>
+                        </div>
+                      `).join('')}
+
+                      <div class="flex gap-1.5 pt-1">
+                        <input id="new-sub-${accIdx}" type="text" placeholder="Add new subsidiary..." class="flex-1 journal-input rounded-lg px-2 py-1 text-xs" />
+                        <button onclick="addSubToAccount(${accIdx})" class="px-2.5 py-1 rounded-lg bg-theme-main text-white text-[11px] font-bold">Add</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `);
+      } else if (section === 'interface') {
+        const isDark = prof.themeMode === 'dark';
+        const bgOpPct = Math.round((prof.bgOpacity ?? 0.16) * 100);
+        const cardOpPct = Math.round((prof.cardOpacity ?? 0.92) * 100);
+
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Interface Settings</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold">Appearance Mode</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setThemeMode('light')" class="py-2 rounded-xl text-xs font-bold border transition ${!isDark ? 'bg-theme-banner text-white border-transparent' : 'surface-muted text-primary-ink'}">
+                  Light Mode
+                </button>
+                <button onclick="setThemeMode('dark')" class="py-2 rounded-xl text-xs font-bold border transition ${isDark ? 'bg-theme-banner text-white border-transparent' : 'surface-muted text-primary-ink'}">
+                  Dark Mode
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-bold">Color Palette & Gradients</label>
+              <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-0.5">
+                ${Object.entries(PALETTES).map(([key, pal]) => `
+                  <button onclick="setPalette('${key}')" class="p-2.5 rounded-xl border flex items-center justify-between ${prof.palette === key ? 'border-theme-main bg-theme-soft' : 'surface-subtle'}">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-9 h-6 rounded-lg shadow-inner" style="background:${pal.banner}"></span>
+                      <span class="text-xs font-bold">${pal.name}</span>
+                    </div>
+                    ${prof.palette === key ? `<span class="text-xs font-extrabold text-theme-main">Active</span>` : ''}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-gray-200 text-xs">
+              <label class="block font-bold">Layered Custom Background (Base Color → Image → Cards)</label>
+              <input type="file" accept="image/*" onchange="handleBgUpload(event)" class="w-full text-xs text-secondary-ink file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-theme-soft file:text-theme-main" />
+
+              <div>
+                <div class="flex justify-between text-[11px] text-secondary-ink mb-1">
+                  <span>Background Image Opacity</span>
+                  <span class="mono">${bgOpPct}%</span>
+                </div>
+                <input type="range" min="5" max="60" value="${bgOpPct}" oninput="updateBgLayerOpacity(this.value)" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] text-secondary-ink mb-1">
+                  <span>Card / Box Opacity</span>
+                  <span class="mono">${cardOpPct}%</span>
+                </div>
+                <input type="range" min="65" max="100" value="${cardOpPct}" oninput="updateCardLayerOpacity(this.value)" class="w-full" />
+              </div>
+
+              ${prof.customBg ? `
+                <button onclick="clearCustomBg()" class="text-xs font-semibold text-red-500 hover:underline">Remove Custom Background</button>
+              ` : ''}
+            </div>
+          </div>
+        `);
+      } else if (section === 'coa') {
+        const sortedCoa = [...prof.coa].sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Chart of Accounts (nxyz Codes)</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+              <div class="font-bold">Add Account (nxyz: n=1..5, x=0/1, y=01..99)</div>
+              <div class="grid grid-cols-12 gap-1.5">
+                <input id="coa-new-code" type="text" placeholder="Code (1004)" class="col-span-4 journal-input rounded-lg px-2 py-1.5 mono" />
+                <input id="coa-new-name" type="text" placeholder="Account Title" class="col-span-8 journal-input rounded-lg px-2.5 py-1.5" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <select id="coa-new-type" class="journal-input rounded-lg px-2 py-1.5 font-semibold">
+                  <option value="Asset">1 - Asset</option>
+                  <option value="Liability">2 - Liability</option>
+                  <option value="Equity">3 - Equity</option>
+                  <option value="Income">4 - Revenue / Income</option>
+                  <option value="Expense">5 - Expense</option>
+                </select>
+                <select id="coa-new-class" class="journal-input rounded-lg px-2 py-1.5 font-semibold">
+                  <option value="Current Asset">0 - Current Asset</option>
+                  <option value="Non-Current Asset">1 - Non-Current Asset</option>
+                  <option value="Current Liability">0 - Current Liability</option>
+                  <option value="Non-Current Liability">1 - Non-Current Liability</option>
+                  <option value="Equity">Equity</option>
+                  <option value="Operating Income">Operating Income</option>
+                  <option value="Other Income">Other Income</option>
+                  <option value="Operating Expense">Operating Expense</option>
+                </select>
+              </div>
+              <label class="inline-flex items-center gap-1.5 font-semibold pt-0.5">
+                <input id="coa-new-sub" type="checkbox" class="rounded" />
+                <span>Enable Subsidiary Ledger (with General fallback)</span>
+              </label>
+              <button onclick="addNewCoaAccount()" class="w-full py-2 rounded-lg bg-theme-main text-white font-bold">
+                + Add Account
+              </button>
+            </div>
+
+            <p class="text-[11px] text-secondary-ink">Edit any 4-digit code below (e.g., 1001, 1101, 2001) to sequence accounts.</p>
+
+            <div class="space-y-1.5 max-h-60 overflow-y-auto">
+              ${sortedCoa.map(acc => {
+                const realIdx = prof.coa.findIndex(c => c.name === acc.name);
+                return `
+                  <div class="p-2.5 rounded-xl surface-subtle border flex items-center justify-between gap-2 text-xs">
+                    <input
+                      type="text"
+                      value="${escapeHtml(acc.code)}"
+                      onchange="updateCoaCode(${realIdx}, this.value)"
+                      class="w-16 journal-input rounded-lg px-2 py-1 mono text-xs font-bold text-center shrink-0"
+                    />
+                    <div class="flex-1 min-w-0">
+                      <div class="font-bold truncate">${escapeHtml(acc.name)}</div>
+                      <div class="text-[10px] text-secondary-ink">${escapeHtml(acc.classification)} · ${acc.type}</div>
+                    </div>
+                    ${!acc.mandatorySub ? `
+                      <button onclick="deleteCoaAccount(${realIdx})" class="text-red-500 text-[11px] font-semibold shrink-0">Remove</button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `);
+      } else if (section === 'period') {
+        const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        showModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+              <button onclick="openSettingsModal()" class="text-xs font-bold text-theme-main">Back</button>
+              <h3 class="text-sm font-extrabold">Character & Period Settings</h3>
+              <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold mb-1">Character Profile Name</label>
+                <input id="set-entity-name" type="text" value="${escapeHtml(prof.characterName)}" class="w-full journal-input rounded-xl px-3 py-2 font-semibold" />
+              </div>
+
+              <div>
+                <label class="block font-bold mb-1">Accounting Period Type</label>
+                <select id="set-period-type" onchange="document.getElementById('fiscal-month-wrap').style.display = this.value === 'fiscal' ? 'block' : 'none'" class="w-full journal-input rounded-xl px-3 py-2 font-semibold">
+                  <option value="calendar" ${prof.periodType === 'calendar' ? 'selected' : ''}>Calendar Year (Jan 1 – Dec 31)</option>
+                  <option value="fiscal" ${prof.periodType === 'fiscal' ? 'selected' : ''}>Fiscal Year (Custom Start Month)</option>
+                </select>
+              </div>
+
+              <div id="fiscal-month-wrap" style="display: ${prof.periodType === 'fiscal' ? 'block' : 'none'}">
+                <label class="block font-bold mb-1">Set Fiscal Year Start Month</label>
+                <select id="set-fiscal-month" class="w-full journal-input rounded-xl px-3 py-2 font-semibold">
+                  ${months.map((m, i) => `
+                    <option value="${i + 1}" ${prof.fiscalStartMonth === (i + 1) ? 'selected' : ''}>${m}</option>
+                  `).join('')}
+                </select>
+              </div>
+
+              <button onclick="savePeriodSettings()" class="w-full py-2.5 rounded-xl bg-theme-main text-white font-bold">
+                Save Settings
+              </button>
+            </div>
+          </div>
+        `);
+      }
+    }
+
+    function updateCoaCode(realIdx, newCode) {
+      const prof = getActiveProfile();
+      if (realIdx < 0 || realIdx >= prof.coa.length) return;
+      const trimmed = (newCode || '').trim();
+      if (!trimmed) return;
+      prof.coa[realIdx].code = trimmed;
+      saveRootStore();
+      openSettingsSection('coa');
+      render();
+    }
+
+    function setThemeMode(mode) {
+      const prof = getActiveProfile();
+      prof.themeMode = mode;
+      saveRootStore();
+      applyTheme();
+      switchTab(currentTab);
+      openSettingsSection('interface');
+    }
+
+    function updateBgLayerOpacity(val) {
+      const prof = getActiveProfile();
+      prof.bgOpacity = (parseInt(val, 10) || 16) / 100;
+      saveRootStore();
+      applyTheme();
+    }
+
+    function updateCardLayerOpacity(val) {
+      const prof = getActiveProfile();
+      prof.cardOpacity = (parseInt(val, 10) || 92) / 100;
+      saveRootStore();
+      applyTheme();
+    }
+
+    function switchProfile(profileId) {
+      rootStore.activeProfileId = profileId;
+      fsPeriodType = getActiveProfile().periodType || 'calendar';
+      saveRootStore();
+      applyTheme();
+      openSettingsSection('profiles');
+      render();
+    }
+
+    function createNewProfile() {
+      if (rootStore.profiles.length >= 5) return;
+      const input = document.getElementById('new-profile-name');
+      const name = (input.value || '').trim();
+      if (!name) return;
+      const newProf = createProfileData('prof_' + Date.now(), name);
+      rootStore.profiles.push(newProf);
+      rootStore.activeProfileId = newProf.id;
+      saveRootStore();
+      applyTheme();
+      openSettingsSection('profiles');
+      render();
+    }
+
+    function deleteProfile(profileId) {
+      if (rootStore.profiles.length <= 1) return;
+      rootStore.profiles = rootStore.profiles.filter(p => p.id !== profileId);
+      if (rootStore.activeProfileId === profileId) {
+        rootStore.activeProfileId = rootStore.profiles[0].id;
+      }
+      saveRootStore();
+      applyTheme();
+      openSettingsSection('profiles');
+      render();
+    }
+
+    function triggerJsonDownload(filename, obj) {
+      const dataStr = JSON.stringify(obj, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportProfileJson() {
+      const prof = getActiveProfile();
+      const filename = getProfileJsonFilename(prof);
+      triggerJsonDownload(filename, prof);
+    }
+
+    function exportFullStoreJson() {
+      triggerJsonDownload('journalex_store.json', rootStore);
+    }
+
+    function importProfileJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            const normalizedStore = normalizeRootData(parsed);
+            if (!normalizedStore) throw new Error('Invalid store schema');
+            rootStore = normalizedStore;
+            fsPeriodType = getActiveProfile().periodType || 'calendar';
+          } else {
+            const prof = getActiveProfile();
+            const normalizedProf = normalizeProfileSchema(parsed, prof.id, prof.characterName);
+            const idx = rootStore.profiles.findIndex(x => x.id === prof.id);
+            if (idx !== -1) rootStore.profiles[idx] = normalizedProf;
+          }
+          saveRootStore();
+          applyTheme();
+          closeModal();
+          render();
+        } catch (err) {
+          alert('Invalid JSON file format.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleAccountSub(accIdx, checked) {
+      const prof = getActiveProfile();
+      prof.coa[accIdx].hasSub = checked;
+      if (!prof.coa[accIdx].subs) prof.coa[accIdx].subs = [];
+      saveRootStore();
+      openSettingsSection('ledger');
+    }
+
+    function addSubToAccount(accIdx) {
+      const prof = getActiveProfile();
+      const input = document.getElementById(`new-sub-${accIdx}`);
+      const val = (input.value || '').trim();
+      if (!val) return;
+      if (!prof.coa[accIdx].subs) prof.coa[accIdx].subs = [];
+      const alreadyExists = prof.coa[accIdx].subs.some(s => s.toLowerCase() === val.toLowerCase());
+      if (alreadyExists) {
+        alert('Subsidiary name already exists on this account. Use a distinct name.');
+        return;
+      }
+      prof.coa[accIdx].subs.push(val);
+      saveRootStore();
+      openSettingsSection('ledger');
+    }
+
+    function renameSubsidiary(accIdx, subIdx, newName) {
+      const prof = getActiveProfile();
+      const trimmed = (newName || '').trim();
+      if (!trimmed) return;
+      const subs = prof.coa[accIdx].subs || [];
+      const duplicate = subs.some((s, idx) => idx !== subIdx && s.toLowerCase() === trimmed.toLowerCase());
+      if (duplicate) {
+        alert('Subsidiary name already exists on this account.');
+        openSettingsSection('ledger');
+        return;
+      }
+      const oldName = subs[subIdx];
+      subs[subIdx] = trimmed;
+
+      const accName = prof.coa[accIdx].name;
+      prof.entries.forEach(entry => {
+        entry.lines.forEach(l => {
+          if (l.account === accName && l.sub === oldName) {
+            l.sub = trimmed;
+          }
+        });
+      });
+
+      saveRootStore();
+      openSettingsSection('ledger');
+    }
+
+    function moveSubsidiary(accIdx, subIdx, delta) {
+      const prof = getActiveProfile();
+      const subs = prof.coa[accIdx].subs || [];
+      const targetIdx = subIdx + delta;
+      if (targetIdx < 0 || targetIdx >= subs.length) return;
+      const temp = subs[subIdx];
+      subs[subIdx] = subs[targetIdx];
+      subs[targetIdx] = temp;
+      saveRootStore();
+      openSettingsSection('ledger');
+    }
+
+    function deleteSubsidiary(accIdx, subIdx) {
+      const prof = getActiveProfile();
+      const subs = prof.coa[accIdx].subs || [];
+      const removedName = subs[subIdx];
+      if (removedName === 'General') return;
+      subs.splice(subIdx, 1);
+
+      const accName = prof.coa[accIdx].name;
+      prof.entries.forEach(entry => {
+        entry.lines.forEach(l => {
+          if (l.account === accName && l.sub === removedName) {
+            l.sub = 'General';
+          }
+        });
+      });
+
+      saveRootStore();
+      openSettingsSection('ledger');
+    }
+
+    function setPalette(key) {
+      const prof = getActiveProfile();
+      prof.palette = key;
+      saveRootStore();
+      applyTheme();
+      openSettingsSection('interface');
+      render();
+    }
+
+    function handleBgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const prof = getActiveProfile();
+        prof.customBg = e.target.result;
+        saveRootStore();
+        applyTheme();
+        openSettingsSection('interface');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomBg() {
+      const prof = getActiveProfile();
+      prof.customBg = '';
+      saveRootStore();
+      applyTheme();
+      openSettingsSection('interface');
+    }
+
+    function addNewCoaAccount() {
+      const prof = getActiveProfile();
+      const code = (document.getElementById('coa-new-code').value || '').trim() || String(5006 + prof.coa.length);
+      const name = (document.getElementById('coa-new-name').value || '').trim();
+      const type = document.getElementById('coa-new-type').value;
+      const classification = document.getElementById('coa-new-class').value;
+      const hasSub = document.getElementById('coa-new-sub').checked;
+      if (!name) return;
+      prof.coa.push({
+        code,
+        name,
+        type,
+        classification,
+        hasSub,
+        mandatorySub: false,
+        subs: []
+      });
+      saveRootStore();
+      openSettingsSection('coa');
+    }
+
+    function deleteCoaAccount(idx) {
+      const prof = getActiveProfile();
+      if (idx < 0 || idx >= prof.coa.length) return;
+      prof.coa.splice(idx, 1);
+      saveRootStore();
+      openSettingsSection('coa');
+    }
+
+    function savePeriodSettings() {
+      const prof = getActiveProfile();
+      const newName = (document.getElementById('set-entity-name').value || '').trim();
+      const pType = document.getElementById('set-period-type').value;
+      const fMonth = parseInt(document.getElementById('set-fiscal-month').value) || 1;
+      if (newName) prof.characterName = newName;
+      prof.periodType = pType;
+      prof.fiscalStartMonth = fMonth;
+      fsPeriodType = pType;
+      saveRootStore();
+      applyTheme();
+      closeModal();
+      render();
+    }
+
+    // =========================================================
+    // 15. QUICK PRESETS MANAGER MODAL
+    // =========================================================
+    function openPresetsModal() {
+      const prof = getActiveProfile();
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+            <h3 class="text-sm font-extrabold">Manage & Sort Frequent Layouts</h3>
+            <button onclick="closeModal()" class="text-secondary-ink text-lg font-bold">&times;</button>
+          </div>
+
+          <div class="p-3 rounded-xl surface-muted border space-y-2 text-xs">
+            <div class="font-bold">Create New Quick Layout</div>
+            <input id="preset-name" type="text" placeholder="Layout Name (e.g., Dorm Rent)" class="w-full journal-input rounded-lg px-2.5 py-1.5" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="preset-dr" list="coa-datalist" type="text" placeholder="Debit Account" class="journal-input rounded-lg px-2.5 py-1.5" />
+              <input id="preset-cr" list="coa-datalist" type="text" placeholder="Credit Account" class="journal-input rounded-lg px-2.5 py-1.5" />
+            </div>
+            <input id="preset-desc" type="text" placeholder="Default Description" class="w-full journal-input rounded-lg px-2.5 py-1.5" />
+            <button onclick="addNewPreset()" class="w-full py-2 rounded-lg bg-theme-main text-white font-bold">
+              + Save Quick Layout
+            </button>
+          </div>
+
+          <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${prof.presets.map((p, idx) => `
+              <div class="p-2.5 rounded-xl surface-subtle border flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold">${escapeHtml(p.name)}</div>
+                  <div class="text-[11px] text-secondary-ink">${p.lines.map(l => l.account).join(' / ')}</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="movePreset(${idx}, -1)" class="px-1.5 py-0.5 text-[10px] surface-muted border rounded">↑</button>
+                  <button onclick="movePreset(${idx}, 1)" class="px-1.5 py-0.5 text-[10px] surface-muted border rounded">↓</button>
+                  <button onclick="deletePreset(${idx})" class="text-red-500 text-[11px] font-semibold ml-1">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function addNewPreset() {
+      const prof = getActiveProfile();
+      const name = (document.getElementById('preset-name').value || '').trim();
+      const dr = (document.getElementById('preset-dr').value || '').trim();
+      const cr = (document.getElementById('preset-cr').value || '').trim();
+      const desc = (document.getElementById('preset-desc').value || '').trim();
+      if (!name || !dr || !cr) return;
+      prof.presets.push({
+        id: 'p_' + Date.now(),
+        name,
+        desc,
+        lines: [
+          { account: dr, sub: '', debit: '', credit: '' },
+          { account: cr, sub: '', debit: '', credit: '' }
+        ]
+      });
+      saveRootStore();
+      openPresetsModal();
+      render();
+    }
+
+    function movePreset(idx, delta) {
+      const prof = getActiveProfile();
+      const target = idx + delta;
+      if (target < 0 || target >= prof.presets.length) return;
+      const temp = prof.presets[idx];
+      prof.presets[idx] = prof.presets[target];
+      prof.presets[target] = temp;
+      saveRootStore();
+      openPresetsModal();
+      render();
+    }
+
+    function deletePreset(idx) {
+      const prof = getActiveProfile();
+      prof.presets.splice(idx, 1);
+      saveRootStore();
+      openPresetsModal();
+      render();
+    }
+
+    // =========================================================
+    // 16. MODAL HELPERS & INIT
+    // =========================================================
+    function showModal(innerHtml) {
+      document.body.classList.add('modal-open');
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target === this) closeModal()">
+          <div class="modal-card" onclick="event.stopPropagation()">
+            ${innerHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function closeModal() {
+      document.body.classList.remove('modal-open');
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modalRoot = document.getElementById('modal-root');
+        if (modalRoot && modalRoot.innerHTML.trim() !== '') {
+          closeModal();
+        }
+      }
+    });
+
+    applyTheme();
+    updateClock();
+    switchTab('home');
+  </script>
+</body>
+</html>
